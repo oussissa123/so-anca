@@ -1,0 +1,13 @@
+.env
+backend/.venv/
+backend/data/
+**/__pycache__/
+.pytest_cache/
+.coverage
+client/build/
+client/.dart_tool/
+client/.flutter-plugins*
+client/**/*.g.dart.bak
+*.iml
+.idea/
+client/lib/l10n/untranslated_ses.txt

@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd backend && GSF_DATABASE_URL=sqlite:///./data/dev.db uv run uvicorn app.main:app --host 127.0.0.1 --port 8700"],
+      "port": 8700, "autoPort": false
+    },
+    {
+      "name": "app",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8790", "--bind", "127.0.0.1", "--directory", "client/build/web"],
+      "port": 8790, "autoPort": false
+    },
+    {
+      "name": "backoffice",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8791", "--bind", "127.0.0.1", "--directory", "client/build/backoffice"],
+      "port": 8791, "autoPort": false
+    }
+  ]
+}

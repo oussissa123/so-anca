@@ -1,0 +1,46 @@
+name: CI
+on:
+  push: {branches: [main, develop]}
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: {POSTGRES_USER: gsf, POSTGRES_PASSWORD: gsf, POSTGRES_DB: gsf_test}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    defaults: {run: {working-directory: backend}}
+    env:
+      GSF_DATABASE_URL: postgresql+psycopg://gsf:gsf@localhost:5432/gsf_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run ruff check app tests --select F,E9
+      - run: uv run alembic upgrade head && uv run alembic check
+      - run: uv run pytest --cov --cov-fail-under=70
+
+  client:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: client}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable}
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web --release --target lib/main.dart
+      - run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols
+      - name: NF-02 — APK < 25 Mo
+        run: for f in build/app/outputs/flutter-apk/*-release.apk; do s=$(stat -c%s "$f"); echo "$f $s"; test $s -lt 26214400; done
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build backend

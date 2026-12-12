@@ -1,0 +1,43 @@
+[project]
+name = "gao-senni-api"
+version = "0.1.0"
+description = "API de collecte sonray-français (Gao senni firiji)"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "boto3>=1.44.23",
+    "celery>=5.7.0",
+    "cryptography>=51.0.1",
+    "fastapi>=0.168.0",
+    "fpdf2>=2.9.0",
+    "httpx>=0.29.0",
+    "psycopg[binary]>=3.3.10",
+    "pydantic>=2",
+    "pydantic-settings>=2.16.4",
+    "pyjwt>=2.15.1",
+    "pyotp>=2.12.5",
+    "python-multipart>=0.0.34",
+    "redis>=8.2.0",
+    "sqlalchemy>=2",
+    "uvicorn[standard]>=0.56.0",
+]
+
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/worker.py", "app/cli.py", "app/seed.py"]
