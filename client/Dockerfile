@@ -1,5 +1,16 @@
 # Application web contributeur (/) et back-office (/admin/) — Flutter web servi par nginx
-FROM ghcr.io/cirruslabs/flutter:stable AS build
+# Version de Flutter figée (identique à la CI : FLUTTER_VERSION dans .github/workflows/ci.yml)
+FROM debian:bookworm-slim AS build
+ARG FLUTTER_VERSION=3.47.7
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl git unzip xz-utils \
+ && rm -rf /var/lib/apt/lists/* \
+ && curl -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" \
+  | tar -xJ -C /opt \
+ && git config --global --add safe.directory /opt/flutter
+ENV PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:${PATH}"
+RUN flutter config --no-analytics --enable-web && flutter precache --web
 ARG API_BASE=/api/v1
 WORKDIR /src
 COPY pubspec.yaml pubspec.lock l10n.yaml ./

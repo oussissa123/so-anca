@@ -24,6 +24,8 @@ env:
   IMAGE_PREFIX: ghcr.io/${{ github.repository }}
   # Les images ne sont publiées que hors pull request
   PUBLISH: ${{ github.event_name != 'pull_request' }}
+  # Version de Flutter figée (identique à ARG FLUTTER_VERSION de client/Dockerfile)
+  FLUTTER_VERSION: 3.47.7
 
 jobs:
   # ───────────────────────────── Étage 1 : qualité ─────────────────────────────
@@ -48,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: {channel: stable, cache: true}
+        with: {channel: stable, flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true}
       - run: flutter pub get
       - name: Formatage (dart format)
         run: dart format --output=none --set-exit-if-changed lib test
@@ -121,7 +123,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17"}
       - uses: subosito/flutter-action@v2
-        with: {channel: stable, cache: true}
+        with: {channel: stable, flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true}
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter build web --release --target lib/main.dart
@@ -178,7 +180,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: {channel: stable, cache: true}
+        with: {channel: stable, flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true}
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter test --coverage
