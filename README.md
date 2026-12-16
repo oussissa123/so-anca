@@ -68,23 +68,41 @@ cd client && flutter analyze && flutter test   # dont le test de chiffrement de 
 | 3 · Tests unitaires | `tests-backend`, `tests-client` | pytest sur PostgreSQL 16 + `alembic check`, couverture ≥ 70 % · `flutter test` |
 | Recette (manuel) | `deploy-recette` | après succès du build, attend l'approbation de l'environnement `recette`, puis SSH par clé → `deploy/recette/deploy.sh` |
 
-Le déploiement copie `deploy/recette/docker-compose.yml`, le `Caddyfile` et un `.env` généré depuis les secrets dans
+Le déploiement copie `deploy/recette/docker-compose.yml` et un `.env` généré depuis les secrets dans
 `RECETTE_APP_DIR`, puis fait `docker compose pull && up -d` et vérifie `/api/v1/health`.
+
+### Recette en place
+
+| URL | Service | Port local (127.0.0.1) |
+|---|---|---|
+| https://sonanca.oussissa.com | app web contributeur (+ `/api/` → API) | 8711 |
+| https://backoffice.sonanca.oussissa.com | back-office (+ `/api/` → API) | 8712 |
+| https://api.sonanca.oussissa.com | API (app mobile) | 8710 |
+
+Serveur `ovh.oussissa.com` (Ubuntu, Docker + Compose) : le nginx du serveur fait le reverse proxy TLS
+(`deploy/recette/nginx/`, certificats Let's Encrypt renouvelés par `certbot.timer`). La CI se connecte avec
+l'utilisateur `deploy` (groupe `docker`, sans sudo), dont `~/.ssh/authorized_keys` ne contient que la clé de la CI.
 
 Configuration de l'environnement GitHub **`recette`** (Settings → Environments) :
 
-- **Secrets** : `RECETTE_SSH_PRIVATE_KEY`, `RECETTE_SSH_KNOWN_HOSTS` (sortie de `ssh-keyscan -p <port> <hôte>`),
+- **Secrets** : `RECETTE_SSH_PRIVATE_KEY`, `RECETTE_SSH_KNOWN_HOSTS` (sortie de `ssh-keyscan <hôte>`),
   `POSTGRES_PASSWORD`, `GSF_JWT_SECRET`, `GSF_PHONE_PEPPER`, `GSF_PHONE_KEY_B64`, `GSF_EXPORT_SALT`,
   `MINIO_ROOT_PASSWORD`, facultatifs `GSF_SMS_HTTP_TOKEN`, `GSF_SENTRY_DSN`.
-- **Variables** : `RECETTE_SSH_HOST`, `RECETTE_SSH_USER`, `RECETTE_SSH_PORT` (22), `RECETTE_APP_DIR` (`/opt/so-anca`),
-  `RECETTE_URL`, `RECETTE_SITE_ADDRESS`, `RECETTE_HTTP_PORT`, `RECETTE_HTTPS_PORT`, `GSF_ENV` (`staging`),
-  `GSF_OTP_DEBUG_RETURN_CODE`, `GSF_SMS_PROVIDER`, `MINIO_ROOT_USER`, facultatifs `GSF_SMS_HTTP_URL`,
-  `GSF_CORS_ORIGINS`, `GSF_BACKOFFICE_IP_ALLOWLIST` ; au niveau du dépôt, `RECETTE_API_BASE` (URL absolue de l'API
-  embarquée dans l'APK).
+- **Variables** : `RECETTE_SSH_HOST`, `RECETTE_SSH_USER`, `RECETTE_SSH_PORT`, `RECETTE_APP_DIR`, `RECETTE_URL`,
+  `RECETTE_API_PORT`, `RECETTE_WEB_PORT`, `RECETTE_BACKOFFICE_PORT`, `GSF_ENV`, `GSF_OTP_DEBUG_RETURN_CODE`,
+  `GSF_SMS_PROVIDER`, `GSF_CORS_ORIGINS`, `MINIO_ROOT_USER`, facultatifs `GSF_SMS_HTTP_URL`,
+  `GSF_BACKOFFICE_IP_ALLOWLIST` ; au niveau du dépôt, `RECETTE_API_BASE` (URL de l'API embarquée dans l'APK de la CI).
 - **Protection** : « Required reviewers » — c'est ce qui rend le déploiement manuel.
 
-Serveur : Docker + plugin Compose, la clé publique de la CI dans `~/.ssh/authorized_keys` de l'utilisateur de
-déploiement, celui-ci membre du groupe `docker` et propriétaire de `RECETTE_APP_DIR`.
+## Application mobile : AAB pour le Play Store
+
+```bash
+./scripts/build-aab.sh                                          # API : https://api.sonanca.oussissa.com/api/v1
+./scripts/build-aab.sh --api.url=https://autre.exemple.org/api/v1 --build-name=1.0.1 --build-number=2
+```
+
+Signature : `client/android/key.properties` (non versionné) — voir `./scripts/build-aab.sh --help`. Sans ce
+fichier, l'AAB est signé avec la clé de debug et le Play Store le refusera.
 
 ## Correspondance avec la spécification
 

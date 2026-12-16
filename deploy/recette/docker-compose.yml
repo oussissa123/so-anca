@@ -2,6 +2,8 @@
 # Mêmes services que ../../docker-compose.yml, mais à partir des images publiées sur GHCR
 # (API_IMAGE / WEB_IMAGE, étiquetées par SHA de commit) : aucun build sur le serveur.
 # Le fichier .env est généré par la CI à partir des secrets de l'environnement GitHub « recette ».
+# Le reverse proxy TLS est le nginx du serveur (deploy/recette/nginx/sonanca.conf) : les services
+# exposés ne sont liés qu'à 127.0.0.1.
 name: so-anca-recette
 
 x-api-env: &api-env
@@ -52,6 +54,7 @@ services:
   api:
     image: ${API_IMAGE:?}
     environment: *api-env
+    ports: ["127.0.0.1:${API_PORT:-8710}:8000"]
     depends_on: {postgres: {condition: service_healthy}, redis: {condition: service_started}}
     restart: unless-stopped
 
@@ -71,20 +74,10 @@ services:
 
   web:
     image: ${WEB_IMAGE:?}
-    restart: unless-stopped
-
-  caddy:
-    image: caddy:2-alpine
-    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
-    environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddydata:/data
-    depends_on: [api, web]
+    # 80 : app contributeur (+ /admin/) · 8081 : back-office à la racine
+    ports: ["127.0.0.1:${WEB_PORT:-8711}:80", "127.0.0.1:${BACKOFFICE_PORT:-8712}:8081"]
     restart: unless-stopped
 
 volumes:
   pgdata:
   s3data:
-  caddydata:

@@ -26,3 +26,8 @@ FROM nginx:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/build/web /usr/share/nginx/html
 COPY --from=build /src/build/backoffice /usr/share/nginx/html/admin
+# Même back-office, servi à la racine sur le port 8081 (seule la balise <base> change)
+COPY --from=build /src/build/backoffice /usr/share/nginx/backoffice
+RUN sed -i 's|<base href="/admin/">|<base href="/">|' /usr/share/nginx/backoffice/index.html \
+ && grep -q '<base href="/">' /usr/share/nginx/backoffice/index.html
+EXPOSE 80 8081
