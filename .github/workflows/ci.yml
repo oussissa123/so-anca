@@ -133,7 +133,7 @@ jobs:
           for f in build/app/outputs/flutter-apk/*-release.apk; do
             s=$(stat -c%s "$f"); echo "$f : $s octets"; test "$s" -lt 26214400
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: apk-${{ github.sha }}
           path: client/build/app/outputs/flutter-apk/*-release.apk
@@ -162,7 +162,7 @@ jobs:
         run: uv run alembic upgrade head && uv run alembic check
       - name: Tests + couverture (NF-09 ≥ 70 %)
         run: uv run pytest --cov --cov-report=term --cov-report=xml --cov-fail-under=70 --junitxml=junit.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: rapports-tests-backend
@@ -182,7 +182,7 @@ jobs:
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter test --coverage
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rapports-tests-client
           path: client/coverage/lcov.info
