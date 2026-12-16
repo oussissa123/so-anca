@@ -16,7 +16,12 @@ def test_norm_key_ignores_case_and_final_punctuation():
 
 
 def test_split_sentences():
-    assert split_sentences("Ay ga koy. Ni ga kaa ! Boro go\nhari hõ") == ["Ay ga koy.", "Ni ga kaa !", "Boro go", "hari hõ"]
+    assert split_sentences("Ay ga koy. Ni ga kaa ! Boro go\nhari hõ") == [
+        "Ay ga koy.",
+        "Ni ga kaa !",
+        "Boro go",
+        "hari hõ",
+    ]
     assert split_sentences("   ") == []
 
 
@@ -50,12 +55,18 @@ def test_basic_checks_blocking(db):
     assert checks.basic_checks(db, "", "ses").blocking == "empty"
     assert checks.basic_checks(db, "ay", "ses").blocking == "too_short"
     assert checks.basic_checks(db, "ay ga " * 100, "ses").blocking == "too_long"
-    assert checks.basic_checks(db, "Je vais au marché.", "fra", source_text="je vais au marché.").blocking == "identical_to_source"
+    assert (
+        checks.basic_checks(db, "Je vais au marché.", "fra", source_text="je vais au marché.").blocking
+        == "identical_to_source"
+    )
     assert checks.basic_checks(db, "Je veux aller au marché avec mon frère", "ses").blocking == "french_in_ses"
     r = checks.basic_checks(db, "ay ga koy habu 70 12 34 56", "ses")
     assert r.blocking is None and "personal_data" in r.flags
 
 
 def test_length_ratio_flag(db):
-    assert checks.length_ratio_flag(db, "ay ga", "Une phrase française beaucoup plus longue que la traduction") == "length_ratio"
+    assert (
+        checks.length_ratio_flag(db, "ay ga", "Une phrase française beaucoup plus longue que la traduction")
+        == "length_ratio"
+    )
     assert checks.length_ratio_flag(db, "ay ga koy habu", "Je vais au marché") is None

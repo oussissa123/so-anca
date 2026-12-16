@@ -24,9 +24,14 @@ class Uploader {
       if (batch.isEmpty) break;
       Map<String, dynamic> res;
       try {
-        res = Map<String, dynamic>.from(await api.post('/sync', {
-          'items': [for (final i in batch) {'id': i.id, 'type': i.type, 'payload': i.payload}],
-        }));
+        res = Map<String, dynamic>.from(
+          await api.post('/sync', {
+            'items': [
+              for (final i in batch)
+                {'id': i.id, 'type': i.type, 'payload': i.payload},
+            ],
+          }),
+        );
       } on ApiException catch (e) {
         for (final i in batch) {
           await store.bumpAttempt(i.id);
@@ -41,7 +46,9 @@ class Uploader {
         }
         continue;
       }
-      for (final r in List<Map<String, dynamic>>.from((res['results'] as List).map((e) => Map<String, dynamic>.from(e)))) {
+      for (final r in List<Map<String, dynamic>>.from(
+        (res['results'] as List).map((e) => Map<String, dynamic>.from(e)),
+      )) {
         await _apply(r, report);
       }
       if (batch.length < 50) break;
@@ -52,9 +59,14 @@ class Uploader {
   Future<void> _single(OutboxItem i, UploadReport report) async {
     try {
       final res = await api.post('/sync', {
-        'items': [{'id': i.id, 'type': i.type, 'payload': i.payload}],
+        'items': [
+          {'id': i.id, 'type': i.type, 'payload': i.payload},
+        ],
       });
-      await _apply(Map<String, dynamic>.from((res['results'] as List).first), report);
+      await _apply(
+        Map<String, dynamic>.from((res['results'] as List).first),
+        report,
+      );
     } on ApiException catch (e) {
       if (e.isNetwork) {
         report.networkError = true;

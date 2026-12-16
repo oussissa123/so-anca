@@ -42,7 +42,8 @@ def _push(db: Session, user_id: uuid.UUID, title: str, body: str, data: dict) ->
         sa = service_account.Credentials.from_service_account_file(
             creds, scopes=["https://www.googleapis.com/auth/firebase.messaging"]
         )
-        project = json.load(open(creds))["project_id"]
+        with open(creds) as fh:
+            project = json.load(fh)["project_id"]
         session = AuthorizedSession(sa)
         for token in tokens:
             session.post(

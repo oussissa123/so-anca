@@ -36,11 +36,21 @@ def _ip(request: Request) -> str:
     return (fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?"))[:64]
 
 
-def issue_tokens(db: Session, user: User, device_id: str | None = None, family: uuid.UUID | None = None, scope: str = "app") -> dict:
+def issue_tokens(
+    db: Session, user: User, device_id: str | None = None, family: uuid.UUID | None = None, scope: str = "app"
+) -> dict:
     s = get_settings()
     access, ttl = create_access_token(user.id, list(user.roles or []), scope)
     raw = new_refresh_token()
-    db.add(RefreshToken(user_id=user.id, token_hash=sha256(raw), family_id=family or uuid7(), device_id=device_id, expires_at=utcnow() + timedelta(days=s.refresh_token_days)))
+    db.add(
+        RefreshToken(
+            user_id=user.id,
+            token_hash=sha256(raw),
+            family_id=family or uuid7(),
+            device_id=device_id,
+            expires_at=utcnow() + timedelta(days=s.refresh_token_days),
+        )
+    )
     return {"access_token": access, "token_type": "bearer", "expires_in": ttl, "refresh_token": raw, "scope": scope}
 
 
@@ -50,22 +60,52 @@ def otp_request(body: OtpRequest, request: Request, db: Session = Depends(get_db
     try:
         phone = normalize_phone(body.phone)
     except ValueError:
-        raise ApiError(422, "invalid_phone", "Numéro de téléphone invalide.")
+        raise ApiError(422, "invalid_phone", "Numéro de téléphone invalide.") from None
     ph = phone_hash(phone)
     ip = _ip(request)
     since = utcnow() - timedelta(seconds=s.otp_window_seconds)
-    by_phone = db.scalar(select(func.count()).select_from(OtpChallenge).where(OtpChallenge.phone_hash == ph, OtpChallenge.created_at >= since)) or 0
-    by_ip = db.scalar(select(func.count()).select_from(OtpChallenge).where(OtpChallenge.ip == ip, OtpChallenge.created_at >= since)) or 0
+    by_phone = (
+        db.scalar(
+            select(func.count())
+            .select_from(OtpChallenge)
+            .where(OtpChallenge.phone_hash == ph, OtpChallenge.created_at >= since)
+        )
+        or 0
+    )
+    by_ip = (
+        db.scalar(
+            select(func.count())
+            .select_from(OtpChallenge)
+            .where(OtpChallenge.ip == ip, OtpChallenge.created_at >= since)
+        )
+        or 0
+    )
     if by_phone >= s.otp_max_per_phone or by_ip >= s.otp_max_per_ip:
-        raise ApiError(429, "too_many_requests", "Trop de demandes. Réessayez dans quelques minutes.", retry_after=s.otp_window_seconds)
+        raise ApiError(
+            429,
+            "too_many_requests",
+            "Trop de demandes. Réessayez dans quelques minutes.",
+            retry_after=s.otp_window_seconds,
+        )
     code = new_otp_code()
-    ch = OtpChallenge(id=uuid7(), phone_hash=ph, phone_enc=encrypt_phone(phone), code_hash="", ip=ip, expires_at=utcnow() + timedelta(seconds=s.otp_ttl_seconds))
+    ch = OtpChallenge(
+        id=uuid7(),
+        phone_hash=ph,
+        phone_enc=encrypt_phone(phone),
+        code_hash="",
+        ip=ip,
+        expires_at=utcnow() + timedelta(seconds=s.otp_ttl_seconds),
+    )
     ch.code_hash = otp_code_hash(ch.id, code)
     db.add(ch)
     db.commit()
     if not sms.send_otp(phone, code):
         raise ApiError(502, "sms_failed", "L'envoi du SMS a échoué. Réessayez.")
-    out = {"challenge_id": str(ch.id), "expires_in": s.otp_ttl_seconds, "is_new": db.scalar(select(User.id).where(User.phone_hash == ph)) is None}
+    out = {
+        "challenge_id": str(ch.id),
+        "expires_in": s.otp_ttl_seconds,
+        "is_new": db.scalar(select(User.id).where(User.phone_hash == ph)) is None,
+    }
     if s.otp_debug_return_code and not s.is_prod:
         out["dev_code"] = code
     return out
@@ -91,14 +131,23 @@ def otp_verify(body: OtpVerify, request: Request, db: Session = Depends(get_db))
     user = db.scalar(select(User).where(User.phone_hash == ch.phone_hash))
     is_new = user is None
     if user is None:
-        user = User(pseudonym=f"tmp-{uuid7().hex[:10]}", phone_hash=ch.phone_hash, phone_enc=phone_enc, roles=["contributor"])
+        user = User(
+            pseudonym=f"tmp-{uuid7().hex[:10]}", phone_hash=ch.phone_hash, phone_enc=phone_enc, roles=["contributor"]
+        )
         db.add(user)
         db.flush()
     if user.status == "deleted":
         raise ApiError(403, "account_deleted")
     if body.device_id:
         # SEC-11 : détection des comptes multiples sur un même appareil
-        others = db.scalar(select(func.count(func.distinct(Device.user_id))).where(Device.device_id == body.device_id, Device.user_id != user.id)) or 0
+        others = (
+            db.scalar(
+                select(func.count(func.distinct(Device.user_id))).where(
+                    Device.device_id == body.device_id, Device.user_id != user.id
+                )
+            )
+            or 0
+        )
         if others >= 1:
             db.add(ModerationFlag(user_id=user.id, kind="multi_account", detail={"other_accounts": others}))
         dev = db.scalar(select(Device).where(Device.user_id == user.id, Device.device_id == body.device_id))
@@ -118,7 +167,9 @@ def refresh(body: RefreshIn, db: Session = Depends(get_db)):
     if tok is None:
         raise ApiError(401, "invalid_refresh")
     if tok.revoked_at is not None:
-        for t in db.scalars(select(RefreshToken).where(RefreshToken.family_id == tok.family_id, RefreshToken.revoked_at.is_(None))):
+        for t in db.scalars(
+            select(RefreshToken).where(RefreshToken.family_id == tok.family_id, RefreshToken.revoked_at.is_(None))
+        ):
             t.revoked_at = utcnow()
         db.commit()
         raise ApiError(401, "refresh_reused", "Session révoquée, reconnectez-vous.")
@@ -138,7 +189,9 @@ def refresh(body: RefreshIn, db: Session = Depends(get_db)):
 def logout(body: RefreshIn, db: Session = Depends(get_db)):
     tok = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == sha256(body.refresh_token)))
     if tok:
-        for t in db.scalars(select(RefreshToken).where(RefreshToken.family_id == tok.family_id, RefreshToken.revoked_at.is_(None))):
+        for t in db.scalars(
+            select(RefreshToken).where(RefreshToken.family_id == tok.family_id, RefreshToken.revoked_at.is_(None))
+        ):
             t.revoked_at = utcnow()
         db.commit()
     return {"ok": True}
@@ -170,4 +223,3 @@ def backoffice_login(body: BackofficeLogin, request: Request, db: Session = Depe
     audit.log(db, user.id, "backoffice.login", f"user:{user.id}")
     db.commit()
     return {**tokens, "user": {"id": str(user.id), "pseudonym": user.pseudonym, "roles": user.roles}}
-

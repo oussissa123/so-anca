@@ -35,7 +35,14 @@ def glossary_matches(db: Session, text: str, lang: str) -> list[dict]:
     for g in db.scalars(select(GlossaryEntry)):
         term = (g.fra_term if lang == "fra" else g.ses_term).lower()
         if term and re.search(r"(?<![\w])" + re.escape(term) + r"(?![\w])", low):
-            out.append({"term": g.fra_term if lang == "fra" else g.ses_term, "translation": g.ses_term if lang == "fra" else g.fra_term, "note": g.note, "domain": g.domain})
+            out.append(
+                {
+                    "term": g.fra_term if lang == "fra" else g.ses_term,
+                    "translation": g.ses_term if lang == "fra" else g.fra_term,
+                    "note": g.note,
+                    "domain": g.domain,
+                }
+            )
     del col
     return out
 
@@ -46,7 +53,9 @@ def _control_rate(db: Session, campaign: Campaign | None) -> float:
     return float(settings_store.get(db, "control_rate"))
 
 
-def translate_batch(db: Session, user: User, direction: str, domain: str | None, n: int, campaign_id: uuid.UUID | None = None) -> dict:
+def translate_batch(
+    db: Session, user: User, direction: str, domain: str | None, n: int, campaign_id: uuid.UUID | None = None
+) -> dict:
     expire_assignments(db)
     src_lang = "fra" if direction == "fra-ses" else "ses"
     days = settings_store.get(db, "assignment_days")
@@ -60,7 +69,9 @@ def translate_batch(db: Session, user: User, direction: str, domain: str | None,
     reserved = (
         select(func.count())
         .select_from(Assignment)
-        .where(Assignment.item_type == "source", Assignment.item_id == SourceSentence.id, Assignment.status == "reserved")
+        .where(
+            Assignment.item_type == "source", Assignment.item_id == SourceSentence.id, Assignment.status == "reserved"
+        )
         .correlate(SourceSentence)
         .scalar_subquery()
     )
@@ -91,7 +102,13 @@ def translate_batch(db: Session, user: User, direction: str, domain: str | None,
         db.scalars(
             select(ControlItem)
             .join(SourceSentence, SourceSentence.id == ControlItem.source_sentence_id)
-            .where(ControlItem.kind == "translate", ControlItem.active.is_(True), ControlItem.entry_test.is_(False), SourceSentence.lang == src_lang, ControlItem.id.not_in(seen_controls))
+            .where(
+                ControlItem.kind == "translate",
+                ControlItem.active.is_(True),
+                ControlItem.entry_test.is_(False),
+                SourceSentence.lang == src_lang,
+                ControlItem.id.not_in(seen_controls),
+            )
             .limit(n)
         )
     )
@@ -133,13 +150,25 @@ def review_batch(db: Session, user: User, n: int) -> dict:
     for model, ttype in ((Pair, "pair"), (Sentence, "sentence")):
         reviewed = (
             select(Review.id)
-            .where(Review.reviewer_id == user.id, Review.target_type == ttype, Review.target_id == model.id,
-                   Review.target_revision == model.revision, Review.canceled.is_(False))
+            .where(
+                Review.reviewer_id == user.id,
+                Review.target_type == ttype,
+                Review.target_id == model.id,
+                Review.target_revision == model.revision,
+                Review.canceled.is_(False),
+            )
             .correlate(model)
             .exists()
         )
-        mine_reserved = select(Assignment.item_id).where(Assignment.user_id == user.id, Assignment.item_type == ttype, Assignment.status == "reserved")
-        q = select(model).where(model.status == ST_IN_REVIEW, or_(model.created_by.is_(None), model.created_by != user.id), ~reviewed, model.id.not_in(mine_reserved))
+        mine_reserved = select(Assignment.item_id).where(
+            Assignment.user_id == user.id, Assignment.item_type == ttype, Assignment.status == "reserved"
+        )
+        q = select(model).where(
+            model.status == ST_IN_REVIEW,
+            or_(model.created_by.is_(None), model.created_by != user.id),
+            ~reviewed,
+            model.id.not_in(mine_reserved),
+        )
         if model is Sentence:
             q = q.where(Sentence.in_pair.is_(False))
         q = q.order_by(model.created_at).limit(n * 4)
@@ -152,15 +181,28 @@ def review_batch(db: Session, user: User, n: int) -> dict:
             break
         if user.id in version_authors(t):
             continue
-        current = db.scalar(
-            select(func.count()).select_from(Review).where(
-                Review.target_type == ttype, Review.target_id == t.id, Review.target_revision == t.revision,
-                Review.canceled.is_(False), Review.counted.is_(True),
+        current = (
+            db.scalar(
+                select(func.count())
+                .select_from(Review)
+                .where(
+                    Review.target_type == ttype,
+                    Review.target_id == t.id,
+                    Review.target_revision == t.revision,
+                    Review.canceled.is_(False),
+                    Review.counted.is_(True),
+                )
             )
-        ) or 0
-        reserved = db.scalar(
-            select(func.count()).select_from(Assignment).where(and_(Assignment.item_type == ttype, Assignment.item_id == t.id, Assignment.status == "reserved"))
-        ) or 0
+            or 0
+        )
+        reserved = (
+            db.scalar(
+                select(func.count())
+                .select_from(Assignment)
+                .where(and_(Assignment.item_type == ttype, Assignment.item_id == t.id, Assignment.status == "reserved"))
+            )
+            or 0
+        )
         if current + reserved >= need + 1:  # légère sur-réservation tolérée pour le hors-ligne
             continue
         a = Assignment(user_id=user.id, item_type=ttype, item_id=t.id, batch_id=batch_id, expires_at=expires)
@@ -171,7 +213,13 @@ def review_batch(db: Session, user: User, n: int) -> dict:
     # Phrases de contrôle dans la file de validation (F-VAL-05)
     rate = float(settings_store.get(db, "control_rate"))
     seen = select(Assignment.item_id).where(Assignment.user_id == user.id, Assignment.item_type == "review_control")
-    controls = list(db.scalars(select(ControlItem).where(ControlItem.kind == "review", ControlItem.active.is_(True), ControlItem.id.not_in(seen)).limit(n)))
+    controls = list(
+        db.scalars(
+            select(ControlItem)
+            .where(ControlItem.kind == "review", ControlItem.active.is_(True), ControlItem.id.not_in(seen))
+            .limit(n)
+        )
+    )
     rng = random.Random()
     final: list[dict] = []
     for task in out:
@@ -250,11 +298,13 @@ def entry_test(db: Session, user: User) -> list[dict]:
         a = Assignment(user_id=user.id, item_type="entry", item_id=c.id, batch_id=batch_id, expires_at=expires)
         db.add(a)
         db.flush()
-        out.append({
-            "task_id": str(a.id),
-            "kind": c.kind,
-            "source": {"text": c.source.text, "lang": c.source.lang, "domain": c.source.domain},
-            "shown_translation": c.shown_translation,
-            "glossary": glossary_matches(db, c.source.text, c.source.lang),
-        })
+        out.append(
+            {
+                "task_id": str(a.id),
+                "kind": c.kind,
+                "source": {"text": c.source.text, "lang": c.source.lang, "domain": c.source.domain},
+                "shown_translation": c.shown_translation,
+                "glossary": glossary_matches(db, c.source.text, c.source.lang),
+            }
+        )
     return out

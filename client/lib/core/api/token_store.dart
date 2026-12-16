@@ -48,5 +48,6 @@ class TokenStore {
   }
 
   Future<String?> readValue(String key) => _s.read(key: '$prefix.$key');
-  Future<void> writeValue(String key, String value) => _s.write(key: '$prefix.$key', value: value);
+  Future<void> writeValue(String key, String value) =>
+      _s.write(key: '$prefix.$key', value: value);
 }

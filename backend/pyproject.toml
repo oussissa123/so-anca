@@ -41,3 +41,13 @@ addopts = "-q"
 [tool.coverage.run]
 source = ["app"]
 omit = ["app/worker.py", "app/cli.py", "app/seed.py"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+# B008 : Depends()/Query() en valeur par défaut est l'idiome FastAPI
+# RUF001-003 : caractères Unicode volontaires (sonray, typographie française)
+ignore = ["B008", "E501", "RUF001", "RUF002", "RUF003"]  # E501 : la longueur est gérée par ruff format

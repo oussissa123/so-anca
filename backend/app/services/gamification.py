@@ -66,7 +66,14 @@ def best_streak(days: set[date]) -> int:
 
 def total_validated(db: Session) -> int:
     pairs = db.scalar(select(func.count()).select_from(Pair).where(Pair.status.in_(VALIDATED_STATES))) or 0
-    monos = db.scalar(select(func.count()).select_from(Sentence).where(Sentence.in_pair.is_(False), Sentence.status.in_(VALIDATED_STATES))) or 0
+    monos = (
+        db.scalar(
+            select(func.count())
+            .select_from(Sentence)
+            .where(Sentence.in_pair.is_(False), Sentence.status.in_(VALIDATED_STATES))
+        )
+        or 0
+    )
     return pairs + monos
 
 
@@ -79,7 +86,12 @@ def user_stats(db: Session, user: User) -> dict:
     pending = sum(by_status[s] for s in OPEN_STATES)
     reasons = Counter(i.reject_reason for i in items if i.status in (ST_REJECTED, ST_AUTO_REJECTED) and i.reject_reason)
     by_domain = Counter(i.domain or "autre" for i in items if i.status in VALIDATED_STATES)
-    reviews = db.scalar(select(func.count()).select_from(Review).where(Review.reviewer_id == user.id, Review.canceled.is_(False))) or 0
+    reviews = (
+        db.scalar(
+            select(func.count()).select_from(Review).where(Review.reviewer_id == user.id, Review.canceled.is_(False))
+        )
+        or 0
+    )
     controls = db.scalar(select(func.count()).select_from(ControlResult).where(ControlResult.user_id == user.id)) or 0
     total = total_validated(db)
     days = active_days(db, user.id)
@@ -125,7 +137,14 @@ def check_badges(db: Session, user_id: uuid.UUID) -> list[str]:
     validated = [i for i in pairs + monos if i.status in VALIDATED_STATES]
     n = len(validated)
     earned = []
-    for threshold, code in [(1, "first_step"), (10, "vol_10"), (50, "vol_50"), (100, "vol_100"), (500, "vol_500"), (1000, "vol_1000")]:
+    for threshold, code in [
+        (1, "first_step"),
+        (10, "vol_10"),
+        (50, "vol_50"),
+        (100, "vol_100"),
+        (500, "vol_500"),
+        (1000, "vol_1000"),
+    ]:
         if n >= threshold and award(db, user_id, code):
             earned.append(code)
     by_domain = Counter(i.domain for i in validated if i.domain)
@@ -135,7 +154,12 @@ def check_badges(db: Session, user_id: uuid.UUID) -> list[str]:
     controls = db.scalar(select(func.count()).select_from(ControlResult).where(ControlResult.user_id == user_id)) or 0
     if controls >= 30 and user.reliability >= 0.9 and award(db, user_id, "reliable"):
         earned.append("reliable")
-    reviews = db.scalar(select(func.count()).select_from(Review).where(Review.reviewer_id == user_id, Review.canceled.is_(False))) or 0
+    reviews = (
+        db.scalar(
+            select(func.count()).select_from(Review).where(Review.reviewer_id == user_id, Review.canceled.is_(False))
+        )
+        or 0
+    )
     if reviews >= 100 and award(db, user_id, "reviewer_100"):
         earned.append("reviewer_100")
     s = streak(active_days(db, user_id))
@@ -147,10 +171,14 @@ def check_badges(db: Session, user_id: uuid.UUID) -> list[str]:
     return earned
 
 
-def _points_by_user(db: Session, since: datetime | None, until: datetime | None = None, users: set | None = None) -> dict:
+def _points_by_user(
+    db: Session, since: datetime | None, until: datetime | None = None, users: set | None = None
+) -> dict:
     pts: dict[uuid.UUID, dict] = defaultdict(lambda: {"validated": 0, "reviews": 0})
     for model in (Pair, Sentence):
-        q = select(model.created_by, func.count()).where(model.status.in_(VALIDATED_STATES), model.created_by.is_not(None))
+        q = select(model.created_by, func.count()).where(
+            model.status.in_(VALIDATED_STATES), model.created_by.is_not(None)
+        )
         if model is Sentence:
             q = q.where(Sentence.in_pair.is_(False))
         if since:
@@ -184,7 +212,15 @@ def leaderboard(db: Session, period: str = "week", limit: int = 50, me: User | N
         u = users.get(uid)
         if u is None or u.status == "deleted":
             continue
-        rows.append({"user_id": str(uid), "pseudonym": u.pseudonym, "validated": p["validated"], "reviews": p["reviews"], "points": p["validated"] * POINTS_VALIDATED + p["reviews"] * POINTS_REVIEW})
+        rows.append(
+            {
+                "user_id": str(uid),
+                "pseudonym": u.pseudonym,
+                "validated": p["validated"],
+                "reviews": p["reviews"],
+                "points": p["validated"] * POINTS_VALIDATED + p["reviews"] * POINTS_REVIEW,
+            }
+        )
     rows.sort(key=lambda r: (-r["points"], r["pseudonym"]))
     for i, r in enumerate(rows, 1):
         r["rank"] = i
@@ -202,7 +238,14 @@ def campaign_progress(db: Session, c: Campaign) -> dict:
     pts = _points_by_user(db, c.starts_at, c.ends_at, ids) if ids else {}
     tagged = 0
     for model in (Pair,):
-        tagged = db.scalar(select(func.count()).select_from(model).where(model.campaign_id == c.id, model.status.in_(VALIDATED_STATES))) or 0
+        tagged = (
+            db.scalar(
+                select(func.count())
+                .select_from(model)
+                .where(model.campaign_id == c.id, model.status.in_(VALIDATED_STATES))
+            )
+            or 0
+        )
     member_validated = sum(p["validated"] for p in pts.values())
     progress = max(tagged, member_validated)
     groups: dict[str, dict] = defaultdict(lambda: {"members": 0, "validated": 0, "reviews": 0})
@@ -213,14 +256,24 @@ def campaign_progress(db: Session, c: Campaign) -> dict:
         groups[g]["validated"] += p["validated"]
         groups[g]["reviews"] += p["reviews"]
     group_rows = sorted(
-        ({"group": g, **v, "points": v["validated"] * POINTS_VALIDATED + v["reviews"] * POINTS_REVIEW} for g, v in groups.items()),
+        (
+            {"group": g, **v, "points": v["validated"] * POINTS_VALIDATED + v["reviews"] * POINTS_REVIEW}
+            for g, v in groups.items()
+        ),
         key=lambda r: -r["points"],
     )
     for i, r in enumerate(group_rows, 1):
         r["rank"] = i
     users = {u.id: u.pseudonym for u in db.scalars(select(User).where(User.id.in_(list(ids))))} if ids else {}
     top = sorted(
-        ({"pseudonym": users.get(uid, "?"), "validated": p["validated"], "points": p["validated"] * POINTS_VALIDATED + p["reviews"] * POINTS_REVIEW} for uid, p in pts.items()),
+        (
+            {
+                "pseudonym": users.get(uid, "?"),
+                "validated": p["validated"],
+                "points": p["validated"] * POINTS_VALIDATED + p["reviews"] * POINTS_REVIEW,
+            }
+            for uid, p in pts.items()
+        ),
         key=lambda r: -r["points"],
     )[:20]
     return {
@@ -248,4 +301,11 @@ def check_campaign_goals(db: Session, user_id: uuid.UUID) -> None:
         if prog["validated"] >= c.goal_count:
             c.goal_reached_at = now
             for m in db.scalars(select(CampaignMember).where(CampaignMember.campaign_id == c.id)):
-                notifications.notify(db, m.user_id, "goal", "Objectif collectif atteint !", f"La campagne « {c.name} » a atteint son objectif de {c.goal_count} contributions validées.", campaign_id=c.id)
+                notifications.notify(
+                    db,
+                    m.user_id,
+                    "goal",
+                    "Objectif collectif atteint !",
+                    f"La campagne « {c.name} » a atteint son objectif de {c.goal_count} contributions validées.",
+                    campaign_id=c.id,
+                )

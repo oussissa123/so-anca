@@ -6,7 +6,15 @@ const _uuid = Uuid();
 String newId() => _uuid.v7();
 
 const _apostrophes = ['’', '‘', 'ʼ', 'ʻ', '`', '´', '′'];
-const _sesVariants = {'ñ': 'ɲ', 'Ñ': 'Ɲ', 'ɳ': 'ɲ', 'ƞ': 'ŋ', 'Ƞ': 'Ŋ', 'η': 'ŋ', 'ǹ': 'ŋ'};
+const _sesVariants = {
+  'ñ': 'ɲ',
+  'Ñ': 'Ɲ',
+  'ɳ': 'ɲ',
+  'ƞ': 'ŋ',
+  'Ƞ': 'Ŋ',
+  'η': 'ŋ',
+  'ǹ': 'ŋ',
+};
 
 /// Même normalisation que le serveur (aperçu uniquement : le serveur fait foi).
 String normalizeText(String text, {String lang = 'ses'}) {
@@ -29,11 +37,22 @@ List<String> splitSentences(String text) => text
     .where((s) => s.isNotEmpty)
     .toList();
 
-int wordCount(String text) => text.trim().split(RegExp(r'\s+')).where((w) => RegExp(r'\w', unicode: true).hasMatch(w)).length;
+int wordCount(String text) => text
+    .trim()
+    .split(RegExp(r'\s+'))
+    .where((w) => RegExp(r'\w', unicode: true).hasMatch(w))
+    .length;
 
 enum Blocking { empty, identical, tooLong }
 
-enum Warning { outsideAlphabet, frenchWords, tooShort, unusualLength, lengthRatio, personalData }
+enum Warning {
+  outsideAlphabet,
+  frenchWords,
+  tooShort,
+  unusualLength,
+  lengthRatio,
+  personalData,
+}
 
 class LiveCheck {
   final Blocking? blocking;
@@ -61,7 +80,8 @@ LiveCheck liveCheck(
   final warnings = <Warning>[];
   var bad = '';
   if (norm.isEmpty) return const LiveCheck(Blocking.empty, []);
-  if (source != null && normalizeText(source, lang: lang).toLowerCase() == norm.toLowerCase()) {
+  if (source != null &&
+      normalizeText(source, lang: lang).toLowerCase() == norm.toLowerCase()) {
     return const LiveCheck(Blocking.identical, []);
   }
   if (norm.length > maxChars) return const LiveCheck(Blocking.tooLong, []);
@@ -69,13 +89,23 @@ LiveCheck liveCheck(
   if (lang == 'ses') {
     if (alphabet.isNotEmpty) {
       final allowed = alphabet.split('').toSet();
-      final chars = norm.split('').where((c) => RegExp(r'\p{L}', unicode: true).hasMatch(c) && !allowed.contains(c)).toSet();
+      final chars = norm
+          .split('')
+          .where(
+            (c) =>
+                RegExp(r'\p{L}', unicode: true).hasMatch(c) &&
+                !allowed.contains(c),
+          )
+          .toSet();
       if (chars.isNotEmpty) {
         bad = chars.join(' ');
         warnings.add(Warning.outsideAlphabet);
       }
     }
-    final words = norm.toLowerCase().split(RegExp(r'\s+')).map((w) => w.replaceAll(RegExp(r'''[.,;:!?…"'()«»]'''), ''));
+    final words = norm
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .map((w) => w.replaceAll(RegExp(r'''[.,;:!?…"'()«»]'''), ''));
     if (words.any(frenchWords.contains)) warnings.add(Warning.frenchWords);
   }
   if (source != null && source.isNotEmpty) {
@@ -86,6 +116,8 @@ LiveCheck liveCheck(
   } else if (norm.length > maxChars * 0.8) {
     warnings.add(Warning.unusualLength);
   }
-  if (_phone.hasMatch(norm) || _email.hasMatch(norm)) warnings.add(Warning.personalData);
+  if (_phone.hasMatch(norm) || _email.hasMatch(norm)) {
+    warnings.add(Warning.personalData);
+  }
   return LiveCheck(null, warnings, badChars: bad);
 }

@@ -76,13 +76,26 @@ def login(client, phone=None, profile=True, validator=False, device_id=None):
     r = client.post("/api/v1/auth/otp/request", json={"phone": phone})
     assert r.status_code == 200, r.text
     body = r.json()
-    r = client.post("/api/v1/auth/otp/verify", json={"challenge_id": body["challenge_id"], "code": body["dev_code"], "device_id": device_id})
+    r = client.post(
+        "/api/v1/auth/otp/verify",
+        json={"challenge_id": body["challenge_id"], "code": body["dev_code"], "device_id": device_id},
+    )
     assert r.status_code == 200, r.text
     tok = r.json()
     api = Api(client, tok["access_token"], tok["user_id"])
     api.refresh_token = tok["refresh_token"]
     if profile:
-        r = api.patch("/me", {"pseudonym": f"user{_counter['n']}", "variety": "gao", "region": "Gao", "country": "Mali", "level_fra": 4, "level_ses": 5})
+        r = api.patch(
+            "/me",
+            {
+                "pseudonym": f"user{_counter['n']}",
+                "variety": "gao",
+                "region": "Gao",
+                "country": "Mali",
+                "level_fra": 4,
+                "level_ses": 5,
+            },
+        )
         assert r.status_code == 200, r.text
     if validator:
         s = SessionLocal()
@@ -106,12 +119,21 @@ def staff_login(client, roles=("admin",), pseudonym=None):
     s = SessionLocal()
     secret = pyotp.random_base32()
     name = pseudonym or f"staff{uuid7().hex[-6:]}"
-    u = User(pseudonym=name, roles=list(roles) + ["contributor"], password_hash=hash_password("motdepasse-solide"), totp_secret=secret, profile_done=True)
+    u = User(
+        pseudonym=name,
+        roles=[*roles, "contributor"],
+        password_hash=hash_password("motdepasse-solide"),
+        totp_secret=secret,
+        profile_done=True,
+    )
     s.add(u)
     s.commit()
     uid = str(u.id)
     s.close()
-    r = client.post("/api/v1/admin/auth/login", json={"login": name, "password": "motdepasse-solide", "totp": pyotp.TOTP(secret).now()})
+    r = client.post(
+        "/api/v1/admin/auth/login",
+        json={"login": name, "password": "motdepasse-solide", "totp": pyotp.TOTP(secret).now()},
+    )
     assert r.status_code == 200, r.text
     return Api(client, r.json()["access_token"], uid)
 
@@ -127,9 +149,11 @@ def make_staff(client):
 def add_sources(n=5, lang="fra", domain="vie_quotidienne", target_count=1, mt_output=None):
     s = SessionLocal()
     ids = []
-    for i in range(n):
+    for _ in range(n):
         text = f"Phrase française numéro {uuid7().hex[-8:]} pour le test."
-        src = SourceSentence(lang=lang, text=text, text_normalized=text, domain=domain, target_count=target_count, mt_output=mt_output)
+        src = SourceSentence(
+            lang=lang, text=text, text_normalized=text, domain=domain, target_count=target_count, mt_output=mt_output
+        )
         s.add(src)
         s.flush()
         ids.append(src.id)
@@ -140,10 +164,25 @@ def add_sources(n=5, lang="fra", domain="vie_quotidienne", target_count=1, mt_ou
 
 def add_control(kind="translate", expected=("ay ga koy habu",), entry=False, decision=None, shown=None):
     s = SessionLocal()
-    src = SourceSentence(lang="fra", text="Je vais au marché.", text_normalized="Je vais au marché.", is_control=True, active=False, domain="vie_quotidienne")
+    src = SourceSentence(
+        lang="fra",
+        text="Je vais au marché.",
+        text_normalized="Je vais au marché.",
+        is_control=True,
+        active=False,
+        domain="vie_quotidienne",
+    )
     s.add(src)
     s.flush()
-    c = ControlItem(kind=kind, source_sentence_id=src.id, expected_answers=list(expected), tolerance=0.2, entry_test=entry, expected_decision=decision, shown_translation=shown)
+    c = ControlItem(
+        kind=kind,
+        source_sentence_id=src.id,
+        expected_answers=list(expected),
+        tolerance=0.2,
+        entry_test=entry,
+        expected_decision=decision,
+        shown_translation=shown,
+    )
     s.add(c)
     s.commit()
     cid = c.id
@@ -151,7 +190,28 @@ def add_control(kind="translate", expected=("ay ga koy habu",), entry=False, dec
     return cid
 
 
-SES_WORDS = ["ay", "ga", "koy", "habu", "ni", "boro", "kaa", "hari", "ize", "fu", "dumi", "tondi", "wayna", "kuuru", "goy", "bon", "yer", "nda", "haw", "ber"]
+SES_WORDS = [
+    "ay",
+    "ga",
+    "koy",
+    "habu",
+    "ni",
+    "boro",
+    "kaa",
+    "hari",
+    "ize",
+    "fu",
+    "dumi",
+    "tondi",
+    "wayna",
+    "kuuru",
+    "goy",
+    "bon",
+    "yer",
+    "nda",
+    "haw",
+    "ber",
+]
 
 
 def ses_text(seed=None):

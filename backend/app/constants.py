@@ -58,12 +58,31 @@ DECISIONS = ["validate", "correct", "reject", "dont_know"]
 LEGAL_DOCS = ["terms", "license", "privacy"]
 
 # Caractères spéciaux par défaut (F-CLA-01) — paramétrables en back-office
-DEFAULT_SPECIAL_CHARS = ["ɲ", "ŋ", "Ɲ", "Ŋ", "ɛ", "ɔ", "Ɛ", "Ɔ", "ã", "õ", "ẽ", "ĩ", "ũ", "à", "è", "ù", "á", "é", "í", "ó", "ú", "ʼ"]
-DEFAULT_ALPHABET = (
-    "abcdefghijklmnopqrstuvwxyz"
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-    "ɲŋƝŊɛɔƐƆãõẽĩũÃÕẼĨŨàèùáéíóúÀÈÙÁÉÍÓÚâêîôûÂÊÎÔÛ"
-)
+DEFAULT_SPECIAL_CHARS = [
+    "ɲ",
+    "ŋ",
+    "Ɲ",
+    "Ŋ",
+    "ɛ",
+    "ɔ",
+    "Ɛ",
+    "Ɔ",
+    "ã",
+    "õ",
+    "ẽ",
+    "ĩ",
+    "ũ",
+    "à",
+    "è",
+    "ù",
+    "á",
+    "é",
+    "í",
+    "ó",
+    "ú",
+    "ʼ",
+]
+DEFAULT_ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZɲŋƝŊɛɔƐƆãõẽĩũÃÕẼĨŨàèùáéíóúÀÈÙÁÉÍÓÚâêîôûÂÊÎÔÛ"
 
 BADGES = {
     "first_step": {"label": "Premier pas", "desc": "Première contribution validée"},
@@ -77,7 +96,13 @@ BADGES = {
     "reviewer_100": {"label": "Œil de lynx", "desc": "100 avis donnés"},
     "streak_7": {"label": "Assidu", "desc": "7 jours actifs d'affilée"},
     "streak_30": {"label": "Infatigable", "desc": "30 jours actifs d'affilée"},
-    **{f"domain_{d}": {"label": f"Expert·e {DOMAIN_LABELS[d]}", "desc": f"50 contributions validées en {DOMAIN_LABELS[d].lower()}"} for d in DOMAINS},
+    **{
+        f"domain_{d}": {
+            "label": f"Expert·e {DOMAIN_LABELS[d]}",
+            "desc": f"50 contributions validées en {DOMAIN_LABELS[d].lower()}",
+        }
+        for d in DOMAINS
+    },
 }
 
 TARGETS = {"pairs": 50_000, "mono": 100_000, "active_contributors": 300, "agreement": 0.80}

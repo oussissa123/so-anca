@@ -56,7 +56,9 @@ def version_authors(t: Target) -> set[uuid.UUID]:
     return authors
 
 
-def add_version(db: Session, sentence: Sentence, text: str, author_id: uuid.UUID | None, reason: str) -> SentenceVersion:
+def add_version(
+    db: Session, sentence: Sentence, text: str, author_id: uuid.UUID | None, reason: str
+) -> SentenceVersion:
     v = SentenceVersion(sentence_id=sentence.id, text=text, author_id=author_id, reason=reason)
     db.add(v)
     db.flush()
@@ -76,14 +78,16 @@ def counted_reviews(db: Session, t: Target) -> list[Review]:
     ttype = "pair" if isinstance(t, Pair) else "sentence"
     return list(
         db.scalars(
-            select(Review).where(
+            select(Review)
+            .where(
                 Review.target_type == ttype,
                 Review.target_id == t.id,
                 Review.target_revision == t.revision,
                 Review.counted.is_(True),
                 Review.canceled.is_(False),
                 Review.effective.in_(("validate", "reject")),
-            ).order_by(Review.created_at)
+            )
+            .order_by(Review.created_at)
         )
     )
 
@@ -114,14 +118,18 @@ def evaluate(db: Session, t: Target, *, notify_author: bool = True) -> str:
     return new
 
 
-def _apply_decision(db: Session, t: Target, new: str, reviews: list[Review], *, notify_author: bool, by_linguist: bool = False):
+def _apply_decision(
+    db: Session, t: Target, new: str, reviews: list[Review], *, notify_author: bool, by_linguist: bool = False
+):
     from . import gamification, reliability
 
     set_status(t, new)
     now = utcnow()
     total = len(reviews)
     if total:
-        majority = max(sum(1 for r in reviews if r.effective == "validate"), sum(1 for r in reviews if r.effective == "reject"))
+        majority = max(
+            sum(1 for r in reviews if r.effective == "validate"), sum(1 for r in reviews if r.effective == "reject")
+        )
         t.agreement = round(majority / total, 3)
     if new == ST_VALIDATED:
         t.validated_at = now
@@ -153,9 +161,24 @@ def _apply_decision(db: Session, t: Target, new: str, reviews: list[Review], *, 
         if t.created_by and notify_author:
             preview = (t.ses.current_text if isinstance(t, Pair) else t.current_text)[:60]
             if new == ST_VALIDATED:
-                notifications.notify(db, t.created_by, "validated", "Contribution validée", f"« {preview} » a été validée. Merci !", target_id=t.id)
+                notifications.notify(
+                    db,
+                    t.created_by,
+                    "validated",
+                    "Contribution validée",
+                    f"« {preview} » a été validée. Merci !",
+                    target_id=t.id,
+                )
             else:
-                notifications.notify(db, t.created_by, "rejected", "Contribution non retenue", f"« {preview} » : {t.reject_reason}", target_id=t.id, reason=t.reject_reason)
+                notifications.notify(
+                    db,
+                    t.created_by,
+                    "rejected",
+                    "Contribution non retenue",
+                    f"« {preview} » : {t.reject_reason}",
+                    target_id=t.id,
+                    reason=t.reject_reason,
+                )
         if t.created_by:
             gamification.check_badges(db, t.created_by)
             gamification.check_campaign_goals(db, t.created_by)
@@ -164,7 +187,9 @@ def _apply_decision(db: Session, t: Target, new: str, reviews: list[Review], *, 
 def _open_arbitration(db: Session, t: Target) -> None:
     ttype = "pair" if isinstance(t, Pair) else "sentence"
     exists = db.scalar(
-        select(AuditItem.id).where(AuditItem.target_id == t.id, AuditItem.kind == "arbitration", AuditItem.status == "open")
+        select(AuditItem.id).where(
+            AuditItem.target_id == t.id, AuditItem.kind == "arbitration", AuditItem.status == "open"
+        )
     )
     if not exists:
         db.add(AuditItem(kind="arbitration", target_type=ttype, target_id=t.id))

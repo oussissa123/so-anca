@@ -23,7 +23,10 @@ class NativeStore implements LocalStore {
     var key = await storage.read(key: 'gsf.dbkey');
     if (key == null) {
       final rnd = Random.secure();
-      key = List.generate(32, (_) => rnd.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+      key = List.generate(
+        32,
+        (_) => rnd.nextInt(256).toRadixString(16).padLeft(2, '0'),
+      ).join();
       await storage.write(key: 'gsf.dbkey', value: key);
     }
     return key;
@@ -32,32 +35,48 @@ class NativeStore implements LocalStore {
   @override
   Future<void> init() async {
     final key = await _key();
-    db = AppDatabase(driftDatabase(
-      name: 'gao_senni',
-      native: DriftNativeOptions(
-        setup: (raw) {
-          // Vérifie que la bibliothèque de chiffrement est bien chargée (pas de repli silencieux sur SQLite système).
-          final res = raw.select("select sqlite3mc_version() as v");
-          if (res.isEmpty) {
-            throw StateError('Chiffrement indisponible : refus d\'ouvrir une base non chiffrée.');
-          }
-          raw.execute("pragma cipher = 'sqlcipher'");
-          raw.execute('pragma legacy = 4');
-          raw.execute("pragma key = \"x'$key'\"");
-        },
+    db = AppDatabase(
+      driftDatabase(
+        name: 'gao_senni',
+        native: DriftNativeOptions(
+          setup: (raw) {
+            // Vérifie que la bibliothèque de chiffrement est bien chargée (pas de repli silencieux sur SQLite système).
+            final res = raw.select("select sqlite3mc_version() as v");
+            if (res.isEmpty) {
+              throw StateError(
+                'Chiffrement indisponible : refus d\'ouvrir une base non chiffrée.',
+              );
+            }
+            raw.execute("pragma cipher = 'sqlcipher'");
+            raw.execute('pragma legacy = 4');
+            raw.execute("pragma key = \"x'$key'\"");
+          },
+        ),
       ),
-    ));
+    );
   }
 
-  OutboxItem _item(OutboxEntry e) => OutboxItem(id: e.id, type: e.type, payload: jsonDecode(e.payload), createdAt: e.createdAt, status: e.status, reason: e.reason, attempts: e.attempts);
+  OutboxItem _item(OutboxEntry e) => OutboxItem(
+    id: e.id,
+    type: e.type,
+    payload: jsonDecode(e.payload),
+    createdAt: e.createdAt,
+    status: e.status,
+    reason: e.reason,
+    attempts: e.attempts,
+  );
 
   @override
-  Future<void> enqueue(OutboxItem item) => db.into(db.outboxEntries).insertOnConflictUpdate(OutboxEntriesCompanion.insert(
-        id: item.id,
-        type: item.type,
-        payload: jsonEncode(item.payload),
-        createdAt: item.createdAt,
-      ));
+  Future<void> enqueue(OutboxItem item) => db
+      .into(db.outboxEntries)
+      .insertOnConflictUpdate(
+        OutboxEntriesCompanion.insert(
+          id: item.id,
+          type: item.type,
+          payload: jsonEncode(item.payload),
+          createdAt: item.createdAt,
+        ),
+      );
 
   @override
   Future<List<OutboxItem>> pending({int limit = 50}) async {
@@ -78,18 +97,25 @@ class NativeStore implements LocalStore {
   }
 
   @override
-  Future<void> acknowledge(String id) => (db.delete(db.outboxEntries)..where((t) => t.id.equals(id))).go();
+  Future<void> acknowledge(String id) =>
+      (db.delete(db.outboxEntries)..where((t) => t.id.equals(id))).go();
 
   @override
   Future<void> markFailed(String id, String status, String? reason) =>
-      (db.update(db.outboxEntries)..where((t) => t.id.equals(id))).write(OutboxEntriesCompanion(status: Value(status), reason: Value(reason)));
+      (db.update(db.outboxEntries)..where((t) => t.id.equals(id))).write(
+        OutboxEntriesCompanion(status: Value(status), reason: Value(reason)),
+      );
 
   @override
-  Future<void> bumpAttempt(String id) => db.customStatement('UPDATE outbox_entries SET attempts = attempts + 1 WHERE id = ?', [id]);
+  Future<void> bumpAttempt(String id) => db.customStatement(
+    'UPDATE outbox_entries SET attempts = attempts + 1 WHERE id = ?',
+    [id],
+  );
 
   @override
-  Future<List<OutboxItem>> failures() async =>
-      (await (db.select(db.outboxEntries)..where((t) => t.status.isNotValue('pending'))).get()).map(_item).toList();
+  Future<List<OutboxItem>> failures() async => (await (db.select(
+    db.outboxEntries,
+  )..where((t) => t.status.isNotValue('pending'))).get()).map(_item).toList();
 
   @override
   Future<void> dismissFailure(String id) => acknowledge(id);
@@ -100,7 +126,15 @@ class NativeStore implements LocalStore {
       for (final t in tasks) {
         b.insert(
           db.reserveTasks,
-          ReserveTasksCompanion.insert(taskId: t.id, kind: t.kind, direction: Value(t.direction), domain: Value(t.domain), payload: jsonEncode(t.raw), expiresAt: Value(t.expiresAt), addedAt: DateTime.now()),
+          ReserveTasksCompanion.insert(
+            taskId: t.id,
+            kind: t.kind,
+            direction: Value(t.direction),
+            domain: Value(t.domain),
+            payload: jsonEncode(t.raw),
+            expiresAt: Value(t.expiresAt),
+            addedAt: DateTime.now(),
+          ),
           mode: InsertMode.insertOrIgnore,
         );
       }
@@ -108,34 +142,55 @@ class NativeStore implements LocalStore {
   }
 
   @override
-  Future<List<Task>> openTasks(String kind, {String? direction, String? domain}) async {
+  Future<List<Task>> openTasks(
+    String kind, {
+    String? direction,
+    String? domain,
+  }) async {
     final q = db.select(db.reserveTasks)
       ..where((t) => t.kind.equals(kind))
       ..orderBy([(t) => OrderingTerm.asc(t.addedAt)]);
     if (direction != null) q.where((t) => t.direction.equals(direction));
     if (domain != null) q.where((t) => t.domain.equals(domain));
     final now = DateTime.now();
-    return (await q.get()).where((r) => r.expiresAt == null || r.expiresAt!.isAfter(now)).map((r) => Task(jsonDecode(r.payload))).toList();
+    return (await q.get())
+        .where((r) => r.expiresAt == null || r.expiresAt!.isAfter(now))
+        .map((r) => Task(jsonDecode(r.payload)))
+        .toList();
   }
 
   @override
-  Future<int> openCount(String kind, {String? direction, String? domain}) async => (await openTasks(kind, direction: direction, domain: domain)).length;
+  Future<int> openCount(
+    String kind, {
+    String? direction,
+    String? domain,
+  }) async =>
+      (await openTasks(kind, direction: direction, domain: domain)).length;
 
   @override
-  Future<void> closeTask(String taskId) => (db.delete(db.reserveTasks)..where((t) => t.taskId.equals(taskId))).go();
+  Future<void> closeTask(String taskId) =>
+      (db.delete(db.reserveTasks)..where((t) => t.taskId.equals(taskId))).go();
 
   @override
-  Future<void> purgeExpired() => (db.delete(db.reserveTasks)..where((t) => t.expiresAt.isSmallerThanValue(DateTime.now()))).go();
+  Future<void> purgeExpired() => (db.delete(
+    db.reserveTasks,
+  )..where((t) => t.expiresAt.isSmallerThanValue(DateTime.now()))).go();
 
   @override
-  Future<String?> read(String key) async => (await (db.select(db.kvEntries)..where((t) => t.key.equals(key))).getSingleOrNull())?.value;
+  Future<String?> read(String key) async => (await (db.select(
+    db.kvEntries,
+  )..where((t) => t.key.equals(key))).getSingleOrNull())?.value;
 
   @override
   Future<void> write(String key, String? value) async {
     if (value == null) {
       await (db.delete(db.kvEntries)..where((t) => t.key.equals(key))).go();
     } else {
-      await db.into(db.kvEntries).insertOnConflictUpdate(KvEntriesCompanion.insert(key: key, value: value));
+      await db
+          .into(db.kvEntries)
+          .insertOnConflictUpdate(
+            KvEntriesCompanion.insert(key: key, value: value),
+          );
     }
   }
 

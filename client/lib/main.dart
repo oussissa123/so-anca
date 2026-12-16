@@ -35,7 +35,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final store = LocalStore.create();
   await store.init();
-  if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
     try {
       final wifiOnly = await store.read('wifi_only') == '1';
       await Workmanager().initialize(callbackDispatcher);
@@ -44,12 +46,19 @@ Future<void> main() async {
         _bgTask,
         frequency: const Duration(minutes: 30),
         existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
-        constraints: Constraints(networkType: wifiOnly ? NetworkType.unmetered : NetworkType.connected),
+        constraints: Constraints(
+          networkType: wifiOnly ? NetworkType.unmetered : NetworkType.connected,
+        ),
         inputData: {'wifi': wifiOnly},
       );
     } catch (_) {}
   }
-  runApp(ProviderScope(overrides: [storeProvider.overrideWithValue(store)], child: const GaoSenniApp()));
+  runApp(
+    ProviderScope(
+      overrides: [storeProvider.overrideWithValue(store)],
+      child: const GaoSenniApp(),
+    ),
+  );
 }
 
 class GaoSenniApp extends ConsumerWidget {
@@ -70,7 +79,15 @@ class GaoSenniApp extends ConsumerWidget {
       // NF-07 : la taille de police système est respectée (bornée pour préserver la mise en page)
       builder: (context, child) {
         final mq = MediaQuery.of(context);
-        return MediaQuery(data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.6)), child: child!);
+        return MediaQuery(
+          data: mq.copyWith(
+            textScaler: mq.textScaler.clamp(
+              minScaleFactor: 0.9,
+              maxScaleFactor: 1.6,
+            ),
+          ),
+          child: child!,
+        );
       },
     );
   }

@@ -20,8 +20,18 @@ def create_admin(pseudonym: str, email: str | None) -> None:
         if db.scalar(select(User.id).where(User.pseudonym == pseudonym)):
             raise SystemExit("Pseudonyme déjà utilisé.")
         secret = new_totp_secret()
-        db.add(User(pseudonym=pseudonym, email=email, roles=["admin", "contributor"], password_hash=hash_password(password), totp_secret=secret,
-                    profile_done=True, entry_test_done=True, reliability=1.0))
+        db.add(
+            User(
+                pseudonym=pseudonym,
+                email=email,
+                roles=["admin", "contributor"],
+                password_hash=hash_password(password),
+                totp_secret=secret,
+                profile_done=True,
+                entry_test_done=True,
+                reliability=1.0,
+            )
+        )
         db.commit()
         print("Administrateur créé. Enregistrez ce secret TOTP dans votre application d'authentification :")
         print(pyotp.TOTP(secret).provisioning_uri(name=pseudonym, issuer_name="Gao senni firiji"))

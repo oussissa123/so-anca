@@ -8,6 +8,7 @@ import re
 import secrets
 import time
 import uuid
+
 import jwt
 import pyotp
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -21,10 +22,7 @@ def normalize_phone(raw: str) -> str:
     if digits.startswith("00"):
         digits = "+" + digits[2:]
     if not digits.startswith("+"):
-        if len(digits) == 8:
-            digits = "+223" + digits
-        else:
-            digits = "+" + digits
+        digits = "+223" + digits if len(digits) == 8 else "+" + digits
     if not re.fullmatch(r"\+\d{8,15}", digits):
         raise ValueError("invalid_phone")
     return digits
@@ -71,6 +69,7 @@ def otp_code_hash(challenge_id: uuid.UUID, code: str) -> str:
 
 # --- JWT ---------------------------------------------------------------------------------
 
+
 def create_access_token(user_id: uuid.UUID, roles: list[str], scope: str = "app") -> tuple[str, int]:
     s = get_settings()
     minutes = s.backoffice_token_minutes if scope == "backoffice" else s.access_token_minutes
@@ -95,6 +94,7 @@ def new_refresh_token() -> str:
 
 
 # --- Mot de passe (scrypt, sans dépendance externe) --------------------------------------
+
 
 def hash_password(password: str) -> str:
     salt = os.urandom(16)

@@ -43,11 +43,18 @@ def tasks_review(n: int = Query(10, ge=1, le=50), user: User = Depends(validator
 
 # --- Traitements unitaires (partagés par les points d'API directs et /sync) ---------------
 
+
 def do_translation(db: Session, user: User, body: dict, cid: uuid.UUID) -> dict:
     data = TranslationIn.model_validate({**body, "id": str(cid)})
     return contributions.submit_translation(
-        db, user, contribution_id=cid, task_id=data.task_id, text=data.text,
-        source_sentence_id=data.source_sentence_id, typing_ms=data.typing_ms, created_at=data.created_at,
+        db,
+        user,
+        contribution_id=cid,
+        task_id=data.task_id,
+        text=data.text,
+        source_sentence_id=data.source_sentence_id,
+        typing_ms=data.typing_ms,
+        created_at=data.created_at,
     )
 
 
@@ -84,8 +91,16 @@ def do_review(db: Session, user: User, body: dict, cid: uuid.UUID) -> dict:
         raise ApiError(422, "not_a_review_task")
     t = workflow.load_target(db, a.item_type, a.item_id)
     review = workflow.submit_review(
-        db, user, t, review_id=cid, decision=data.decision, reason=data.reason, comment=data.comment,
-        edits=data.edits, perceived_variety=data.perceived_variety, duration_ms=data.duration_ms,
+        db,
+        user,
+        t,
+        review_id=cid,
+        decision=data.decision,
+        reason=data.reason,
+        comment=data.comment,
+        edits=data.edits,
+        perceived_variety=data.perceived_variety,
+        duration_ms=data.duration_ms,
     )
     a.status = "done"
     out = {"status": "accepted", "id": str(cid), "target_status": t.status}
@@ -111,7 +126,16 @@ def do_report(db: Session, user: User, body: dict, cid: uuid.UUID) -> dict:
             target_type, target_id = a.item_type, a.item_id
     if not target_type or not target_id:
         raise ApiError(422, "target_required")
-    db.add(Report(id=cid, user_id=user.id, target_type=target_type, target_id=target_id, reason=data.reason, comment=data.comment))
+    db.add(
+        Report(
+            id=cid,
+            user_id=user.id,
+            target_type=target_type,
+            target_id=target_id,
+            reason=data.reason,
+            comment=data.comment,
+        )
+    )
     if target_type == "source":
         src = db.get(SourceSentence, target_id)
         if src:
@@ -137,7 +161,12 @@ def process(db: Session, user: User, kind: str, cid: uuid.UUID, body: dict) -> d
     except ApiError as e:
         if e.status >= 500:
             raise
-        result = {"id": str(cid), "status": "rejected_auto" if e.code in ("daily_cap", "copy_ack_required", "empty") else "conflict", "reason": e.code, "detail": e.detail}
+        result = {
+            "id": str(cid),
+            "status": "rejected_auto" if e.code in ("daily_cap", "copy_ack_required", "empty") else "conflict",
+            "reason": e.code,
+            "detail": e.detail,
+        }
         if e.code in ("account_suspended", "forbidden"):
             result["status"] = "conflict"
     except Exception as e:  # validation pydantic, etc.
@@ -163,7 +192,9 @@ def post_text(body: TextIn, user: User = Depends(active_user), db: Session = Dep
     res = process(db, user, "text", body.id, body.model_dump(mode="json"))
     db.commit()
     if res.get("status") == "conflict" or res.get("reason") in ("daily_cap", "copy_ack_required"):
-        raise ApiError(422 if res.get("reason") != "daily_cap" else 429, res.get("reason") or "conflict", res.get("detail", ""))
+        raise ApiError(
+            422 if res.get("reason") != "daily_cap" else 429, res.get("reason") or "conflict", res.get("detail", "")
+        )
     return res
 
 
@@ -203,6 +234,7 @@ def sync(body: SyncIn, user: User = Depends(active_user), db: Session = Depends(
 
 # --- Aide à la saisie ----------------------------------------------------------------------
 
+
 @router.post("/tools/check")
 def tool_check(body: CheckIn, user: User = Depends(active_user), db: Session = Depends(get_db)):
     """Vérifications en direct (F-CLA-02/03), identiques à celles appliquées à l'envoi."""
@@ -218,5 +250,3 @@ def tool_check(body: CheckIn, user: User = Depends(active_user), db: Session = D
 @router.post("/tools/split")
 def tool_split(body: SplitIn, user: User = Depends(active_user)):
     return {"sentences": split_sentences(body.text)}
-
-

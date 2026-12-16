@@ -9,17 +9,35 @@ from sqlalchemy.orm import Session
 from ..constants import AUTHORSHIP, DOMAINS, GENRES, ST_AUTO_REJECTED, ST_IN_REVIEW, ST_VALIDATED
 from ..errors import ApiError
 from ..ids import utcnow, uuid7
-from ..models import Assignment, ControlItem, Document, ModerationFlag, Pair, Sentence, SentenceVersion, SourceSentence, User
+from ..models import (
+    Assignment,
+    ControlItem,
+    Document,
+    ModerationFlag,
+    Pair,
+    Sentence,
+    SentenceVersion,
+    SourceSentence,
+    User,
+)
 from . import checks, reliability, settings_store
 from .text import norm_key, normalize
 
 
 def today_count(db: Session, user_id: uuid.UUID) -> int:
     start = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
-    pairs = db.scalar(select(func.count()).select_from(Pair).where(Pair.created_by == user_id, Pair.created_at >= start)) or 0
-    monos = db.scalar(
-        select(func.count()).select_from(Sentence).where(Sentence.created_by == user_id, Sentence.in_pair.is_(False), Sentence.created_at >= start)
-    ) or 0
+    pairs = (
+        db.scalar(select(func.count()).select_from(Pair).where(Pair.created_by == user_id, Pair.created_at >= start))
+        or 0
+    )
+    monos = (
+        db.scalar(
+            select(func.count())
+            .select_from(Sentence)
+            .where(Sentence.created_by == user_id, Sentence.in_pair.is_(False), Sentence.created_at >= start)
+        )
+        or 0
+    )
     return pairs + monos
 
 
@@ -39,17 +57,35 @@ def _rhythm(db: Session, user: User, typing_ms: int | None, n_sentences: int = 1
     """Rythme anormal → signalement modérateur (§ 4.4)."""
     cfg = settings_store.get_all(db)
     if typing_ms is not None and typing_ms < cfg["min_typing_ms_per_sentence"] * n_sentences:
-        db.add(ModerationFlag(user_id=user.id, kind="fast_typing", detail={"typing_ms": typing_ms, "sentences": n_sentences}))
+        db.add(
+            ModerationFlag(
+                user_id=user.id, kind="fast_typing", detail={"typing_ms": typing_ms, "sentences": n_sentences}
+            )
+        )
     since = utcnow() - timedelta(seconds=cfg["burst_window_s"])
-    recent = (db.scalar(select(func.count()).select_from(Pair).where(Pair.created_by == user.id, Pair.created_at >= since)) or 0) + (
-        db.scalar(select(func.count()).select_from(Sentence).where(Sentence.created_by == user.id, Sentence.in_pair.is_(False), Sentence.created_at >= since)) or 0
+    recent = (
+        db.scalar(select(func.count()).select_from(Pair).where(Pair.created_by == user.id, Pair.created_at >= since))
+        or 0
+    ) + (
+        db.scalar(
+            select(func.count())
+            .select_from(Sentence)
+            .where(Sentence.created_by == user.id, Sentence.in_pair.is_(False), Sentence.created_at >= since)
+        )
+        or 0
     )
     if recent >= cfg["burst_max"]:
         open_flag = db.scalar(
-            select(ModerationFlag.id).where(ModerationFlag.user_id == user.id, ModerationFlag.kind == "burst", ModerationFlag.created_at >= since)
+            select(ModerationFlag.id).where(
+                ModerationFlag.user_id == user.id, ModerationFlag.kind == "burst", ModerationFlag.created_at >= since
+            )
         )
         if not open_flag:
-            db.add(ModerationFlag(user_id=user.id, kind="burst", detail={"count": recent, "window_s": cfg["burst_window_s"]}))
+            db.add(
+                ModerationFlag(
+                    user_id=user.id, kind="burst", detail={"count": recent, "window_s": cfg["burst_window_s"]}
+                )
+            )
 
 
 def new_sentence(
@@ -165,11 +201,11 @@ def submit_translation(
     blocking = res.blocking
     ses_text = res.normalized if target_lang == "ses" else source.text
     fra_text = res.normalized if target_lang == "fra" else source.text
-    if not blocking:
-        if target_lang == "ses" and checks.is_duplicate_ses(db, ses_text):
-            blocking = "duplicate"
-        elif target_lang == "fra" and checks.is_duplicate_pair(db, ses_text, fra_text):
-            blocking = "duplicate"
+    if not blocking and (
+        (target_lang == "ses" and checks.is_duplicate_ses(db, ses_text))
+        or (target_lang == "fra" and checks.is_duplicate_pair(db, ses_text, fra_text))
+    ):
+        blocking = "duplicate"
     if not blocking:
         if f := checks.length_ratio_flag(db, ses_text, fra_text):
             flags.append(f)
@@ -184,12 +220,30 @@ def submit_translation(
     db.add(doc)
     db.flush()
     source_sentence = new_sentence(
-        db, text=source.text, lang=source.lang, user=None, status=status, domain=source.domain,
-        document_id=doc.id, in_pair=True, source_kind="guided_translation", license=source.license or "CC-BY-4.0",
+        db,
+        text=source.text,
+        lang=source.lang,
+        user=None,
+        status=status,
+        domain=source.domain,
+        document_id=doc.id,
+        in_pair=True,
+        source_kind="guided_translation",
+        license=source.license or "CC-BY-4.0",
     )
     contributed = new_sentence(
-        db, text=text, lang=target_lang, user=user, status=status, domain=source.domain, document_id=doc.id,
-        position=1, in_pair=True, source_kind="guided_translation", created_at=created, typing_ms=typing_ms,
+        db,
+        text=text,
+        lang=target_lang,
+        user=user,
+        status=status,
+        domain=source.domain,
+        document_id=doc.id,
+        position=1,
+        in_pair=True,
+        source_kind="guided_translation",
+        created_at=created,
+        typing_ms=typing_ms,
     )
     ses_s, fra_s = (contributed, source_sentence) if target_lang == "ses" else (source_sentence, contributed)
     pair = Pair(
@@ -218,7 +272,11 @@ def submit_translation(
         assignment.status = "done"
     user.last_active_at = utcnow()
     db.flush()
-    out = {"status": "rejected_auto" if blocking else ("conflict" if conflict else "accepted"), "id": str(pair.id), "warnings": res.warnings}
+    out = {
+        "status": "rejected_auto" if blocking else ("conflict" if conflict else "accepted"),
+        "id": str(pair.id),
+        "warnings": res.warnings,
+    }
     if conflict and not blocking:
         out["status"] = "accepted"
         out["conflict"] = True
@@ -249,7 +307,15 @@ def submit_text(db: Session, user: User, payload: dict) -> dict:
     if db.get(Document, doc_id):
         raise ApiError(409, "duplicate_document")
     created = _parse_created(payload.get("created_at"))
-    doc = Document(id=doc_id, contributor_id=user.id, kind="free", genre=genre, title=(payload.get("title") or None), domain=domain, authorship=authorship)
+    doc = Document(
+        id=doc_id,
+        contributor_id=user.id,
+        kind="free",
+        genre=genre,
+        title=(payload.get("title") or None),
+        domain=domain,
+        authorship=authorship,
+    )
     db.add(doc)
     db.flush()
     typing_ms = payload.get("typing_ms")
@@ -278,19 +344,51 @@ def submit_text(db: Session, user: User, payload: dict) -> dict:
         status = ST_AUTO_REJECTED if blocking else ST_IN_REVIEW
         sid = uuid.UUID(str(item["id"])) if item.get("id") else uuid7()
         ses_s = new_sentence(
-            db, text=ses_raw, lang="ses", user=user, status=status, domain=domain, document_id=doc.id, position=pos,
-            in_pair=bool(fra_raw), sentence_id=sid, created_at=created,
+            db,
+            text=ses_raw,
+            lang="ses",
+            user=user,
+            status=status,
+            domain=domain,
+            document_id=doc.id,
+            position=pos,
+            in_pair=bool(fra_raw),
+            sentence_id=sid,
+            created_at=created,
         )
         ses_s.flags = flags if not fra_raw else []
         if blocking:
             ses_s.reject_reason = blocking
             ses_s.decided_at = utcnow()
-        entry = {"position": pos, "sentence_id": str(ses_s.id), "status": "rejected_auto" if blocking else "accepted", "warnings": res.warnings}
+        entry = {
+            "position": pos,
+            "sentence_id": str(ses_s.id),
+            "status": "rejected_auto" if blocking else "accepted",
+            "warnings": res.warnings,
+        }
         if fra_raw:
-            fra_s = new_sentence(db, text=fra_raw, lang="fra", user=user, status=status, domain=domain, document_id=doc.id, position=pos, in_pair=True, created_at=created)
+            fra_s = new_sentence(
+                db,
+                text=fra_raw,
+                lang="fra",
+                user=user,
+                status=status,
+                domain=domain,
+                document_id=doc.id,
+                position=pos,
+                in_pair=True,
+                created_at=created,
+            )
             pair = Pair(
-                ses_sentence_id=ses_s.id, fra_sentence_id=fra_s.id, origin_lang="ses", domain=domain, status=status,
-                flags=flags, reject_reason=blocking, source_kind="free_text", created_by=user.id,
+                ses_sentence_id=ses_s.id,
+                fra_sentence_id=fra_s.id,
+                origin_lang="ses",
+                domain=domain,
+                status=status,
+                flags=flags,
+                reject_reason=blocking,
+                source_kind="free_text",
+                created_by=user.id,
             )
             if created:
                 pair.created_at = created

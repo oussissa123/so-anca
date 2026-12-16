@@ -27,10 +27,15 @@ def next_version(db: Session) -> str:
 
 def _validators(db: Session, ttype: str, t) -> list[str]:
     reviews = db.scalars(
-        select(Review).where(
-            Review.target_type == ttype, Review.target_id == t.id, Review.target_revision == t.revision,
-            Review.canceled.is_(False), Review.effective == "validate",
-        ).order_by(Review.created_at)
+        select(Review)
+        .where(
+            Review.target_type == ttype,
+            Review.target_id == t.id,
+            Review.target_revision == t.revision,
+            Review.canceled.is_(False),
+            Review.effective == "validate",
+        )
+        .order_by(Review.created_at)
     )
     return [export_contributor_id(r.reviewer_id) for r in reviews]
 
@@ -91,12 +96,21 @@ def mono_record(db: Session, s: Sentence, reliab: dict) -> dict:
         "variety": _variety(s),
         "region": s.region,
         "domain": s.domain,
-        "source": {"kind": s.source_kind, "source_sentence_id": None, "import_batch_id": str(s.import_batch_id) if s.import_batch_id else None, "license": s.license or "CC-BY-4.0"},
+        "source": {
+            "kind": s.source_kind,
+            "source_sentence_id": None,
+            "import_batch_id": str(s.import_batch_id) if s.import_batch_id else None,
+            "license": s.license or "CC-BY-4.0",
+        },
         "document_id": str(s.document_id) if s.document_id else None,
         "contributor": export_contributor_id(s.created_by),
         "co_contributors": _co_contributors([s], s.created_by),
         "validators": _validators(db, "sentence", s),
-        "quality": {"agreement": s.agreement, "linguist_reviewed": s.linguist_reviewed, "contributor_reliability": reliab.get(s.created_by)},
+        "quality": {
+            "agreement": s.agreement,
+            "linguist_reviewed": s.linguist_reviewed,
+            "contributor_reliability": reliab.get(s.created_by),
+        },
         "created_at": iso(s.created_at),
         "validated_at": iso(s.validated_at),
     }
@@ -152,21 +166,35 @@ def build(db: Session, export: Export) -> Export:
 
     body = ("\n".join(lines) + ("\n" if lines else "")).encode()
     checksum = hashlib.sha256(body).hexdigest()
-    previous = db.scalar(select(Export).where(Export.status == "done", Export.id != export.id).order_by(Export.created_at.desc()))
+    previous = db.scalar(
+        select(Export).where(Export.status == "done", Export.id != export.id).order_by(Export.created_at.desc())
+    )
     new_items = sum(1 for i in exported_items if not i.exported_version)
     withdrawn = []
     for model in (Pair, Sentence):
-        withdrawn += [str(i.id) for i in db.scalars(select(model).where(model.status == ST_REJECTED, model.exported_version.is_not(None)))]
+        withdrawn += [
+            str(i.id)
+            for i in db.scalars(select(model).where(model.status == ST_REJECTED, model.exported_version.is_not(None)))
+        ]
     credits = sorted(
-        {u.pseudonym for u in db.scalars(select(User).where(User.credit_opt_in.is_(True), User.status != "deleted"))
-         if any(i.created_by == u.id for i in exported_items)}
+        {
+            u.pseudonym
+            for u in db.scalars(select(User).where(User.credit_opt_in.is_(True), User.status != "deleted"))
+            if any(i.created_by == u.id for i in exported_items)
+        }
     )
     manifest = {
         "version": export.version,
         "schema_version": SCHEMA_VERSION,
         "created_at": iso(utcnow()),
         "filters": f,
-        "counts": {"pair": counts["pair"], "mono": counts["mono"], "total": len(lines), "by_domain": dict(by_domain), "by_variety": dict(by_variety)},
+        "counts": {
+            "pair": counts["pair"],
+            "mono": counts["mono"],
+            "total": len(lines),
+            "by_domain": dict(by_domain),
+            "by_variety": dict(by_variety),
+        },
         "files": {"corpus.jsonl": {"sha256": checksum, "bytes": len(body)}},
         "license": "CC-BY-4.0",
         "credits": credits,
@@ -186,7 +214,11 @@ def build(db: Session, export: Export) -> Export:
         changelog += ["", "## Identifiants retirés", *[f"- {w}" for w in withdrawn[:5000]]]
     if export.notes:
         changelog += ["", "## Notes", export.notes]
-    credits_md = "# Crédits\n\nMerci aux contributeurs et contributrices bénévoles qui ont accepté d'être cités :\n\n" + "\n".join(f"- {c}" for c in credits) + "\n"
+    credits_md = (
+        "# Crédits\n\nMerci aux contributeurs et contributrices bénévoles qui ont accepté d'être cités :\n\n"
+        + "\n".join(f"- {c}" for c in credits)
+        + "\n"
+    )
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:

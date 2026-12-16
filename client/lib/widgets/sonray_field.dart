@@ -33,7 +33,10 @@ class SpecialCharsBar extends ConsumerWidget {
     final chars = ref.watch(configProvider).specialChars;
     return Container(
       height: 48,
-      decoration: BoxDecoration(color: AppColors.sandDark, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(
+        color: AppColors.sandDark,
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
@@ -49,7 +52,13 @@ class SpecialCharsBar extends ConsumerWidget {
               constraints: const BoxConstraints(minWidth: 42),
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text(chars[i], style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+              child: Text(
+                chars[i],
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
         ),
@@ -127,17 +136,21 @@ class _SonrayFieldState extends ConsumerState<SonrayField> {
     final text = widget.controller.text;
     final check = text.isEmpty
         ? const LiveCheck(null, [])
-        : liveCheck(text,
+        : liveCheck(
+            text,
             lang: widget.lang,
             source: widget.source,
             maxChars: widget.perSentenceLimit ? cfg.maxChars : 100000,
             alphabet: cfg.alphabet,
             frenchWords: cfg.frenchWords,
             ratioMin: cfg.ratioMin,
-            ratioMax: cfg.ratioMax);
+            ratioMax: cfg.ratioMax,
+          );
     final messages = <(IconData, String, Color)>[
-      if (check.blocking == Blocking.tooLong) (Icons.block, l.blockTooLong, AppColors.danger),
-      if (check.blocking == Blocking.identical) (Icons.block, l.blockIdentical, AppColors.danger),
+      if (check.blocking == Blocking.tooLong)
+        (Icons.block, l.blockTooLong, AppColors.danger),
+      if (check.blocking == Blocking.identical)
+        (Icons.block, l.blockIdentical, AppColors.danger),
       for (final w in check.warnings)
         (
           Icons.info_outline,
@@ -149,7 +162,7 @@ class _SonrayFieldState extends ConsumerState<SonrayField> {
             Warning.lengthRatio => l.warnLengthRatio,
             Warning.personalData => l.warnPersonalData,
           },
-          AppColors.warning
+          AppColors.warning,
         ),
     ];
     final over = widget.perSentenceLimit && text.length > cfg.maxChars;
@@ -159,16 +172,28 @@ class _SonrayFieldState extends ConsumerState<SonrayField> {
         if (widget.label != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8, left: 4),
-            child: Row(children: [
-              Expanded(child: Text(widget.label!, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.muted, fontWeight: FontWeight.w700))),
-              if (widget.showGuide && widget.lang == 'ses')
-                TextButton.icon(
-                  onPressed: () => context.push('/guide'),
-                  icon: const Icon(Icons.menu_book_outlined, size: 18),
-                  label: Text(l.guideOpen),
-                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.label!,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: AppColors.muted,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-            ]),
+                if (widget.showGuide && widget.lang == 'ses')
+                  TextButton.icon(
+                    onPressed: () => context.push('/guide'),
+                    icon: const Icon(Icons.menu_book_outlined, size: 18),
+                    label: Text(l.guideOpen),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+              ],
+            ),
           ),
         TextField(
           controller: widget.controller,
@@ -182,8 +207,13 @@ class _SonrayFieldState extends ConsumerState<SonrayField> {
           onChanged: widget.onChanged,
           decoration: InputDecoration(
             hintText: widget.hint,
-            counterText: widget.perSentenceLimit ? l.charsCount(text.length, cfg.maxChars) : null,
-            counterStyle: TextStyle(color: over ? AppColors.danger : AppColors.muted, fontWeight: over ? FontWeight.w700 : FontWeight.normal),
+            counterText: widget.perSentenceLimit
+                ? l.charsCount(text.length, cfg.maxChars)
+                : null,
+            counterStyle: TextStyle(
+              color: over ? AppColors.danger : AppColors.muted,
+              fontWeight: over ? FontWeight.w700 : FontWeight.normal,
+            ),
           ),
         ),
         if (widget.lang == 'ses') ...[
@@ -202,13 +232,30 @@ class _SonrayFieldState extends ConsumerState<SonrayField> {
                       for (final (icon, msg, color) in messages)
                         Container(
                           margin: const EdgeInsets.only(bottom: 6),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
-                          child: Row(children: [
-                            Icon(icon, size: 18, color: color),
-                            const SizedBox(width: 8),
-                            Expanded(child: Text(msg, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 13.5))),
-                          ]),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(icon, size: 18, color: color),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  msg,
+                                  style: TextStyle(
+                                    color: color,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                     ],
                   ),

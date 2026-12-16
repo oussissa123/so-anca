@@ -15,7 +15,9 @@ import 'sync/uploader.dart';
 import 'text_tools.dart';
 
 final tokenStoreProvider = Provider<TokenStore>((ref) => TokenStore());
-final storeProvider = Provider<LocalStore>((ref) => throw UnimplementedError('initialisé dans main()'));
+final storeProvider = Provider<LocalStore>(
+  (ref) => throw UnimplementedError('initialisé dans main()'),
+);
 final apiProvider = Provider<ApiClient>((ref) {
   final api = ApiClient(ref.watch(tokenStoreProvider));
   api.onSessionExpired = () => ref.read(sessionProvider.notifier).expired();
@@ -48,7 +50,9 @@ class LocaleController extends Notifier<Locale> {
   }
 }
 
-final localeProvider = NotifierProvider<LocaleController, Locale>(LocaleController.new);
+final localeProvider = NotifierProvider<LocaleController, Locale>(
+  LocaleController.new,
+);
 
 // --- Configuration serveur (alphabet, paramètres, versions légales) --------------------
 
@@ -68,16 +72,21 @@ class ConfigController extends Notifier<AppConfig> {
 
   Future<void> refresh() async {
     try {
-      final raw = Map<String, dynamic>.from(await ref.read(apiProvider).get('/config'));
+      final raw = Map<String, dynamic>.from(
+        await ref.read(apiProvider).get('/config'),
+      );
       state = AppConfig(raw);
       await ref.read(storeProvider).write('config', jsonEncode(raw));
     } catch (_) {}
   }
 }
 
-final configProvider = NotifierProvider<ConfigController, AppConfig>(ConfigController.new);
+final configProvider = NotifierProvider<ConfigController, AppConfig>(
+  ConfigController.new,
+);
 
-bool needsUpdate(AppConfig c) => compareVersions(Env.appVersion, c.minAppVersion) < 0;
+bool needsUpdate(AppConfig c) =>
+    compareVersions(Env.appVersion, c.minAppVersion) < 0;
 
 // --- Session -----------------------------------------------------------------------------
 
@@ -106,7 +115,9 @@ class SessionController extends Notifier<SessionState> {
       return;
     }
     final cached = await _store.read('me');
-    if (cached != null) state = SessionState(AuthStatus.loggedIn, Me(jsonDecode(cached)));
+    if (cached != null) {
+      state = SessionState(AuthStatus.loggedIn, Me(jsonDecode(cached)));
+    }
     try {
       await refreshMe();
     } on ApiException catch (e) {
@@ -124,7 +135,8 @@ class SessionController extends Notifier<SessionState> {
     await _store.write('me', jsonEncode(raw));
     final me = Me(raw);
     state = SessionState(AuthStatus.loggedIn, me);
-    if (raw['ui_lang'] != null && raw['ui_lang'] != ref.read(localeProvider).languageCode) {
+    if (raw['ui_lang'] != null &&
+        raw['ui_lang'] != ref.read(localeProvider).languageCode) {
       ref.read(localeProvider.notifier).set(raw['ui_lang']);
     }
     return me;
@@ -144,7 +156,10 @@ class SessionController extends Notifier<SessionState> {
     return id;
   }
 
-  Future<Map<String, dynamic>> requestOtp(String phone) async => Map<String, dynamic>.from(await _api.postPublic('/auth/otp/request', {'phone': phone}));
+  Future<Map<String, dynamic>> requestOtp(String phone) async =>
+      Map<String, dynamic>.from(
+        await _api.postPublic('/auth/otp/request', {'phone': phone}),
+      );
 
   Future<void> verifyOtp(String challengeId, String code) async {
     final device = await deviceId();
@@ -154,7 +169,9 @@ class SessionController extends Notifier<SessionState> {
       'device_id': device,
       'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
     });
-    await ref.read(tokenStoreProvider).save(res['access_token'], res['refresh_token']);
+    await ref
+        .read(tokenStoreProvider)
+        .save(res['access_token'], res['refresh_token']);
     await refreshMe();
     ref.read(syncProvider.notifier).syncNow();
   }
@@ -162,7 +179,9 @@ class SessionController extends Notifier<SessionState> {
   Future<void> logout({bool purge = false}) async {
     try {
       final rt = await ref.read(tokenStoreProvider).refresh();
-      if (rt != null) await _api.postPublic('/auth/logout', {'refresh_token': rt});
+      if (rt != null) {
+        await _api.postPublic('/auth/logout', {'refresh_token': rt});
+      }
     } catch (_) {}
     await ref.read(tokenStoreProvider).clear();
     await _store.write('me', null);
@@ -178,14 +197,18 @@ class SessionController extends Notifier<SessionState> {
   }
 
   Future<void> deleteAccount({bool viaConsent = false}) async {
-    viaConsent ? await _api.post('/me/consents/revoke') : await _api.delete('/me');
+    viaConsent
+        ? await _api.post('/me/consents/revoke')
+        : await _api.delete('/me');
     await ref.read(tokenStoreProvider).clear();
     await _store.wipe();
     state = const SessionState(AuthStatus.loggedOut);
   }
 }
 
-final sessionProvider = NotifierProvider<SessionController, SessionState>(SessionController.new);
+final sessionProvider = NotifierProvider<SessionController, SessionState>(
+  SessionController.new,
+);
 
 // --- Synchronisation hors-ligne (§ 11) ----------------------------------------------------
 
@@ -199,19 +222,39 @@ class SyncState {
   final bool wifiOnly;
   final int reserve;
   final int reviewReserve;
-  const SyncState({this.pending = 0, this.failures = const [], this.lastSync, this.syncing = false, this.online = true, this.onWifi = true, this.wifiOnly = false, this.reserve = 0, this.reviewReserve = 0});
+  const SyncState({
+    this.pending = 0,
+    this.failures = const [],
+    this.lastSync,
+    this.syncing = false,
+    this.online = true,
+    this.onWifi = true,
+    this.wifiOnly = false,
+    this.reserve = 0,
+    this.reviewReserve = 0,
+  });
 
-  SyncState copyWith({int? pending, List<OutboxItem>? failures, DateTime? lastSync, bool? syncing, bool? online, bool? onWifi, bool? wifiOnly, int? reserve, int? reviewReserve}) => SyncState(
-        pending: pending ?? this.pending,
-        failures: failures ?? this.failures,
-        lastSync: lastSync ?? this.lastSync,
-        syncing: syncing ?? this.syncing,
-        online: online ?? this.online,
-        onWifi: onWifi ?? this.onWifi,
-        wifiOnly: wifiOnly ?? this.wifiOnly,
-        reserve: reserve ?? this.reserve,
-        reviewReserve: reviewReserve ?? this.reviewReserve,
-      );
+  SyncState copyWith({
+    int? pending,
+    List<OutboxItem>? failures,
+    DateTime? lastSync,
+    bool? syncing,
+    bool? online,
+    bool? onWifi,
+    bool? wifiOnly,
+    int? reserve,
+    int? reviewReserve,
+  }) => SyncState(
+    pending: pending ?? this.pending,
+    failures: failures ?? this.failures,
+    lastSync: lastSync ?? this.lastSync,
+    syncing: syncing ?? this.syncing,
+    online: online ?? this.online,
+    onWifi: onWifi ?? this.onWifi,
+    wifiOnly: wifiOnly ?? this.wifiOnly,
+    reserve: reserve ?? this.reserve,
+    reviewReserve: reviewReserve ?? this.reviewReserve,
+  );
 
   bool get blockedByWifi => wifiOnly && !onWifi;
 }
@@ -235,7 +278,10 @@ class SyncController extends Notifier<SyncState> {
   Future<void> _init() async {
     final wifiOnly = await _store.read('wifi_only') == '1';
     final last = await _store.read('last_sync');
-    state = state.copyWith(wifiOnly: wifiOnly, lastSync: last == null ? null : DateTime.tryParse(last));
+    state = state.copyWith(
+      wifiOnly: wifiOnly,
+      lastSync: last == null ? null : DateTime.tryParse(last),
+    );
     await refreshCounts();
     try {
       final c = Connectivity();
@@ -247,7 +293,10 @@ class SyncController extends Notifier<SyncState> {
 
   void _onConnectivity(List<ConnectivityResult> r) {
     final online = r.any((x) => x != ConnectivityResult.none);
-    final wifi = r.contains(ConnectivityResult.wifi) || r.contains(ConnectivityResult.ethernet) || kIsWeb;
+    final wifi =
+        r.contains(ConnectivityResult.wifi) ||
+        r.contains(ConnectivityResult.ethernet) ||
+        kIsWeb;
     final cameOnline = online && !state.online;
     state = state.copyWith(online: online, onWifi: wifi);
     if (cameOnline || online) syncNow();
@@ -272,8 +321,19 @@ class SyncController extends Notifier<SyncState> {
   }
 
   /// Ajoute une contribution à la file locale puis tente l'envoi immédiat.
-  Future<void> enqueue(String type, Map<String, dynamic> payload, {String? id}) async {
-    await _store.enqueue(OutboxItem(id: id ?? newId(), type: type, payload: payload, createdAt: DateTime.now().toUtc()));
+  Future<void> enqueue(
+    String type,
+    Map<String, dynamic> payload, {
+    String? id,
+  }) async {
+    await _store.enqueue(
+      OutboxItem(
+        id: id ?? newId(),
+        type: type,
+        payload: payload,
+        createdAt: DateTime.now().toUtc(),
+      ),
+    );
     await refreshCounts();
     unawaited(syncNow());
   }
@@ -306,27 +366,45 @@ class SyncController extends Notifier<SyncState> {
   /// Remplit la réserve locale : 5 lots de 10 tâches par défaut (§ 11.1, F-TRA-07).
   Future<void> prefetch({String? direction, String? domain}) async {
     final me = ref.read(sessionProvider).me;
-    if (me == null || !me.consentOk || !me.entryTestDone || me.status != 'active') return;
+    if (me == null ||
+        !me.consentOk ||
+        !me.entryTestDone ||
+        me.status != 'active') {
+      return;
+    }
     final cfg = ref.read(configProvider);
     final api = ref.read(apiProvider);
     final dir = direction ?? await _store.read('direction') ?? 'fra-ses';
     final dom = domain ?? await _store.read('domain');
-    final target = _store.supportsOffline ? cfg.reserveBatches * cfg.batchSize : cfg.batchSize;
+    final target = _store.supportsOffline
+        ? cfg.reserveBatches * cfg.batchSize
+        : cfg.batchSize;
     var have = await _store.openCount('translate', direction: dir, domain: dom);
     var guard = 0;
     while (have < target && guard++ < cfg.reserveBatches) {
-      final res = await api.get('/tasks/translate', query: {'dir': dir, 'n': cfg.batchSize, 'domain': ?dom});
-      final tasks = (res['tasks'] as List).map((e) => Task(Map<String, dynamic>.from(e))).toList();
+      final res = await api.get(
+        '/tasks/translate',
+        query: {'dir': dir, 'n': cfg.batchSize, 'domain': ?dom},
+      );
+      final tasks = (res['tasks'] as List)
+          .map((e) => Task(Map<String, dynamic>.from(e)))
+          .toList();
       if (tasks.isEmpty) break;
       await _store.addTasks(tasks);
       have += tasks.length;
     }
     if (me.isValidator) {
-      final reviewTarget = _store.supportsOffline ? 2 * cfg.batchSize : cfg.batchSize;
+      final reviewTarget = _store.supportsOffline
+          ? 2 * cfg.batchSize
+          : cfg.batchSize;
       final rh = await _store.openCount('review');
       if (rh < reviewTarget) {
         final res = await api.get('/tasks/review', query: {'n': cfg.batchSize});
-        await _store.addTasks((res['tasks'] as List).map((e) => Task(Map<String, dynamic>.from(e))).toList());
+        await _store.addTasks(
+          (res['tasks'] as List)
+              .map((e) => Task(Map<String, dynamic>.from(e)))
+              .toList(),
+        );
       }
     }
   }
@@ -337,14 +415,20 @@ class SyncController extends Notifier<SyncState> {
   }
 }
 
-final syncProvider = NotifierProvider<SyncController, SyncState>(SyncController.new);
+final syncProvider = NotifierProvider<SyncController, SyncState>(
+  SyncController.new,
+);
 
 // --- Données du tableau de bord ----------------------------------------------------------
 
-final statsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+final statsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((
+  ref,
+) async {
   final store = ref.read(storeProvider);
   try {
-    final raw = Map<String, dynamic>.from(await ref.read(apiProvider).get('/me/stats'));
+    final raw = Map<String, dynamic>.from(
+      await ref.read(apiProvider).get('/me/stats'),
+    );
     await store.write('stats', jsonEncode(raw));
     return raw;
   } on ApiException {
@@ -354,6 +438,10 @@ final statsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) asy
   }
 });
 
-final notificationsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  return Map<String, dynamic>.from(await ref.read(apiProvider).get('/me/notifications'));
+final notificationsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((
+  ref,
+) async {
+  return Map<String, dynamic>.from(
+    await ref.read(apiProvider).get('/me/notifications'),
+  );
 });

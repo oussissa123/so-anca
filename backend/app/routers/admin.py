@@ -52,7 +52,17 @@ from ..schemas import (
     UserAdminIn,
 )
 from ..security import decrypt_phone, hash_password, mask_phone, new_totp_secret
-from ..services import audit, dashboard, exporter, gamification, importer, reliability, settings_store, storage, workflow
+from ..services import (
+    audit,
+    dashboard,
+    exporter,
+    gamification,
+    importer,
+    reliability,
+    settings_store,
+    storage,
+    workflow,
+)
 from ..services.text import normalize
 from ..worker import dispatch, run_export, run_import
 from .me import anonymize, contribution_view
@@ -77,8 +87,11 @@ def paginate(db: Session, q, model, cursor: str | None, limit: int):
 
 # --- Tableau de bord ----------------------------------------------------------------------
 
+
 @router.get("/dashboard")
-def get_dashboard(days: int = Query(30, ge=7, le=180), fresh: bool = False, _: User = Depends(ANY), db: Session = Depends(get_db)):
+def get_dashboard(
+    days: int = Query(30, ge=7, le=180), fresh: bool = False, _: User = Depends(ANY), db: Session = Depends(get_db)
+):
     if fresh:
         dashboard.clear_cache()
     return dashboard.overview(db, days)
@@ -91,11 +104,21 @@ def admin_me(user: User = Depends(ANY)):
 
 # --- Utilisateurs (F-BO-01) ---------------------------------------------------------------
 
+
 def admin_user_view(db: Session, u: User, detail: bool = False) -> dict:
     out = {
-        "id": str(u.id), "pseudonym": u.pseudonym, "roles": u.roles, "status": u.status, "suspended_reason": u.suspended_reason,
-        "reliability": round(u.reliability, 3), "variety": u.variety, "region": u.region, "country": u.country,
-        "created_at": iso(u.created_at), "last_active_at": iso(u.last_active_at), "has_password": bool(u.password_hash),
+        "id": str(u.id),
+        "pseudonym": u.pseudonym,
+        "roles": u.roles,
+        "status": u.status,
+        "suspended_reason": u.suspended_reason,
+        "reliability": round(u.reliability, 3),
+        "variety": u.variety,
+        "region": u.region,
+        "country": u.country,
+        "created_at": iso(u.created_at),
+        "last_active_at": iso(u.last_active_at),
+        "has_password": bool(u.password_hash),
     }
     if detail:
         out["phone_masked"] = mask_phone(decrypt_phone(u.phone_enc)) if u.phone_enc else None
@@ -112,28 +135,56 @@ def admin_user_view(db: Session, u: User, detail: bool = False) -> dict:
             items += [contribution_view(i, kind) for i in db.scalars(q.order_by(model.created_at.desc()).limit(30))]
         out["contributions"] = sorted(items, key=lambda i: i["created_at"], reverse=True)[:30]
         out["reviews"] = [
-            {"id": str(r.id), "target_type": r.target_type, "target_id": str(r.target_id), "decision": r.decision, "effective": r.effective, "reason": r.reason, "canceled": r.canceled, "created_at": iso(r.created_at)}
-            for r in db.scalars(select(Review).where(Review.reviewer_id == u.id).order_by(Review.created_at.desc()).limit(30))
+            {
+                "id": str(r.id),
+                "target_type": r.target_type,
+                "target_id": str(r.target_id),
+                "decision": r.decision,
+                "effective": r.effective,
+                "reason": r.reason,
+                "canceled": r.canceled,
+                "created_at": iso(r.created_at),
+            }
+            for r in db.scalars(
+                select(Review).where(Review.reviewer_id == u.id).order_by(Review.created_at.desc()).limit(30)
+            )
         ]
         out["controls"] = [
             {"score": c.score, "passed": c.passed, "context": c.context, "created_at": iso(c.created_at)}
-            for c in db.scalars(select(ControlResult).where(ControlResult.user_id == u.id).order_by(ControlResult.created_at.desc()).limit(30))
+            for c in db.scalars(
+                select(ControlResult)
+                .where(ControlResult.user_id == u.id)
+                .order_by(ControlResult.created_at.desc())
+                .limit(30)
+            )
         ]
         out["flags"] = [
             {"id": str(f.id), "kind": f.kind, "detail": f.detail, "status": f.status, "created_at": iso(f.created_at)}
-            for f in db.scalars(select(ModerationFlag).where(ModerationFlag.user_id == u.id).order_by(ModerationFlag.created_at.desc()).limit(20))
+            for f in db.scalars(
+                select(ModerationFlag)
+                .where(ModerationFlag.user_id == u.id)
+                .order_by(ModerationFlag.created_at.desc())
+                .limit(20)
+            )
         ]
         out["history"] = [
             {"action": a.action, "payload": a.payload, "created_at": iso(a.created_at)}
-            for a in db.scalars(select(AuditLog).where(AuditLog.target == f"user:{u.id}").order_by(AuditLog.created_at.desc()).limit(30))
+            for a in db.scalars(
+                select(AuditLog).where(AuditLog.target == f"user:{u.id}").order_by(AuditLog.created_at.desc()).limit(30)
+            )
         ]
     return out
 
 
 @router.get("/users")
 def list_users(
-    q: str = "", role: str | None = None, status: str | None = None, cursor: str | None = None, limit: int = Query(50, le=200),
-    _: User = Depends(LING_MOD), db: Session = Depends(get_db),
+    q: str = "",
+    role: str | None = None,
+    status: str | None = None,
+    cursor: str | None = None,
+    limit: int = Query(50, le=200),
+    _: User = Depends(LING_MOD),
+    db: Session = Depends(get_db),
 ):
     query = select(User).where(~User.pseudonym.like("tmp-%"))
     if q:
@@ -201,13 +252,25 @@ def create_staff(body: StaffIn, actor: User = Depends(ADMIN), db: Session = Depe
     if db.scalar(select(User.id).where(func.lower(User.pseudonym) == body.pseudonym.lower())):
         raise ApiError(409, "pseudonym_taken")
     secret = new_totp_secret()
-    u = User(pseudonym=body.pseudonym, email=body.email, roles=sorted(set(body.roles) | {"contributor"}), password_hash=hash_password(body.password),
-             totp_secret=secret, profile_done=True, entry_test_done=True, reliability=1.0)
+    u = User(
+        pseudonym=body.pseudonym,
+        email=body.email,
+        roles=sorted(set(body.roles) | {"contributor"}),
+        password_hash=hash_password(body.password),
+        totp_secret=secret,
+        profile_done=True,
+        entry_test_done=True,
+        reliability=1.0,
+    )
     db.add(u)
     db.flush()
     audit.log(db, actor.id, "staff.create", f"user:{u.id}", roles=u.roles)
     db.commit()
-    return {"id": str(u.id), "totp_secret": secret, "totp_uri": pyotp.TOTP(secret).provisioning_uri(name=u.pseudonym, issuer_name="Gao senni firiji")}
+    return {
+        "id": str(u.id),
+        "totp_secret": secret,
+        "totp_uri": pyotp.TOTP(secret).provisioning_uri(name=u.pseudonym, issuer_name="Gao senni firiji"),
+    }
 
 
 @router.post("/users/{user_id}/reset-totp")
@@ -218,24 +281,46 @@ def reset_totp(user_id: uuid.UUID, actor: User = Depends(ADMIN), db: Session = D
     u.totp_secret = new_totp_secret()
     audit.log(db, actor.id, "staff.reset_totp", f"user:{u.id}")
     db.commit()
-    return {"totp_secret": u.totp_secret, "totp_uri": pyotp.TOTP(u.totp_secret).provisioning_uri(name=u.pseudonym, issuer_name="Gao senni firiji")}
+    return {
+        "totp_secret": u.totp_secret,
+        "totp_uri": pyotp.TOTP(u.totp_secret).provisioning_uri(name=u.pseudonym, issuer_name="Gao senni firiji"),
+    }
 
 
 # --- Phrases sources (F-BO-02) ------------------------------------------------------------
 
+
 def source_view(s: SourceSentence) -> dict:
     return {
-        "id": str(s.id), "lang": s.lang, "text": s.text, "domain": s.domain, "origin": s.origin, "license": s.license,
-        "campaign_id": str(s.campaign_id) if s.campaign_id else None, "priority": s.priority, "target_count": s.target_count,
-        "completed_count": s.completed_count, "active": s.active, "report_count": s.report_count, "mt_output": s.mt_output,
+        "id": str(s.id),
+        "lang": s.lang,
+        "text": s.text,
+        "domain": s.domain,
+        "origin": s.origin,
+        "license": s.license,
+        "campaign_id": str(s.campaign_id) if s.campaign_id else None,
+        "priority": s.priority,
+        "target_count": s.target_count,
+        "completed_count": s.completed_count,
+        "active": s.active,
+        "report_count": s.report_count,
+        "mt_output": s.mt_output,
         "created_at": iso(s.created_at),
     }
 
 
 @router.get("/sources")
 def list_sources(
-    q: str = "", lang: str | None = None, domain: str | None = None, campaign_id: uuid.UUID | None = None, active: bool | None = None,
-    reported: bool = False, cursor: str | None = None, limit: int = Query(50, le=200), _: User = Depends(LING_MOD), db: Session = Depends(get_db),
+    q: str = "",
+    lang: str | None = None,
+    domain: str | None = None,
+    campaign_id: uuid.UUID | None = None,
+    active: bool | None = None,
+    reported: bool = False,
+    cursor: str | None = None,
+    limit: int = Query(50, le=200),
+    _: User = Depends(LING_MOD),
+    db: Session = Depends(get_db),
 ):
     query = select(SourceSentence).where(SourceSentence.is_control.is_(False))
     if q:
@@ -252,15 +337,36 @@ def list_sources(
         query = query.where(SourceSentence.report_count > 0)
     rows, nxt = paginate(db, query, SourceSentence, cursor, limit)
     total = db.scalar(select(func.count()).select_from(SourceSentence).where(SourceSentence.is_control.is_(False))) or 0
-    open_ = db.scalar(select(func.count()).select_from(SourceSentence).where(SourceSentence.is_control.is_(False), SourceSentence.active.is_(True), SourceSentence.completed_count < SourceSentence.target_count)) or 0
+    open_ = (
+        db.scalar(
+            select(func.count())
+            .select_from(SourceSentence)
+            .where(
+                SourceSentence.is_control.is_(False),
+                SourceSentence.active.is_(True),
+                SourceSentence.completed_count < SourceSentence.target_count,
+            )
+        )
+        or 0
+    )
     return {"items": [source_view(s) for s in rows], "next_cursor": nxt, "total": total, "open": open_}
 
 
 @router.post("/sources")
 def create_source(body: SourceIn, actor: User = Depends(MOD), db: Session = Depends(get_db)):
     text = normalize(body.text, body.lang)
-    s = SourceSentence(lang=body.lang, text=text, text_normalized=text, domain=body.domain, origin="manual", license=body.license,
-                       campaign_id=body.campaign_id, priority=body.priority, target_count=body.target_count, mt_output=body.mt_output)
+    s = SourceSentence(
+        lang=body.lang,
+        text=text,
+        text_normalized=text,
+        domain=body.domain,
+        origin="manual",
+        license=body.license,
+        campaign_id=body.campaign_id,
+        priority=body.priority,
+        target_count=body.target_count,
+        mt_output=body.mt_output,
+    )
     db.add(s)
     db.commit()
     return source_view(s)
@@ -294,18 +400,35 @@ def bulk_sources(body: SourceBulk, actor: User = Depends(MOD), db: Session = Dep
             if v is not None:
                 setattr(s, k, v)
         n += 1
-    audit.log(db, actor.id, "sources.bulk", None, count=n, changes=body.model_dump(exclude={"ids"}, exclude_none=True, mode="json"))
+    audit.log(
+        db,
+        actor.id,
+        "sources.bulk",
+        None,
+        count=n,
+        changes=body.model_dump(exclude={"ids"}, exclude_none=True, mode="json"),
+    )
     db.commit()
     return {"updated": n}
 
 
 # --- Phrases de contrôle (F-BO-03) --------------------------------------------------------
 
+
 def control_view(c: ControlItem) -> dict:
     return {
-        "id": str(c.id), "kind": c.kind, "source_lang": c.source.lang, "source_text": c.source.text, "domain": c.source.domain,
-        "expected_answers": c.expected_answers, "tolerance": c.tolerance, "shown_translation": c.shown_translation,
-        "expected_decision": c.expected_decision, "entry_test": c.entry_test, "active": c.active, "created_at": iso(c.created_at),
+        "id": str(c.id),
+        "kind": c.kind,
+        "source_lang": c.source.lang,
+        "source_text": c.source.text,
+        "domain": c.source.domain,
+        "expected_answers": c.expected_answers,
+        "tolerance": c.tolerance,
+        "shown_translation": c.shown_translation,
+        "expected_decision": c.expected_decision,
+        "entry_test": c.entry_test,
+        "active": c.active,
+        "created_at": iso(c.created_at),
     }
 
 
@@ -316,7 +439,11 @@ def list_controls(kind: str | None = None, _: User = Depends(LING), db: Session 
         q = q.where(ControlItem.kind == kind)
     rows = list(db.scalars(q.order_by(ControlItem.created_at.desc())))
     stats = {}
-    for cid, cnt, avg in db.execute(select(ControlResult.control_item_id, func.count(), func.avg(ControlResult.score)).group_by(ControlResult.control_item_id)):
+    for cid, cnt, avg in db.execute(
+        select(ControlResult.control_item_id, func.count(), func.avg(ControlResult.score)).group_by(
+            ControlResult.control_item_id
+        )
+    ):
         stats[cid] = {"answers": cnt, "avg_score": round(avg or 0, 3)}
     return [control_view(c) | stats.get(c.id, {"answers": 0, "avg_score": None}) for c in rows]
 
@@ -328,12 +455,28 @@ def create_control(body: ControlIn, actor: User = Depends(LING), db: Session = D
     if body.kind == "review" and (not body.shown_translation or not body.expected_decision):
         raise ApiError(422, "review_fields_required", "Traduction présentée et décision attendue requises.")
     text = normalize(body.source_text, body.source_lang)
-    src = SourceSentence(lang=body.source_lang, text=text, text_normalized=text, domain=body.domain, origin="control", is_control=True, active=False)
+    src = SourceSentence(
+        lang=body.source_lang,
+        text=text,
+        text_normalized=text,
+        domain=body.domain,
+        origin="control",
+        is_control=True,
+        active=False,
+    )
     db.add(src)
     db.flush()
-    c = ControlItem(kind=body.kind, source_sentence_id=src.id, expected_answers=body.expected_answers, tolerance=body.tolerance,
-                    shown_translation=body.shown_translation, expected_decision=body.expected_decision, entry_test=body.entry_test,
-                    active=body.active, created_by=actor.id)
+    c = ControlItem(
+        kind=body.kind,
+        source_sentence_id=src.id,
+        expected_answers=body.expected_answers,
+        tolerance=body.tolerance,
+        shown_translation=body.shown_translation,
+        expected_decision=body.expected_decision,
+        entry_test=body.entry_test,
+        active=body.active,
+        created_by=actor.id,
+    )
     db.add(c)
     db.commit()
     db.refresh(c)
@@ -363,8 +506,16 @@ def delete_control(control_id: uuid.UUID, _: User = Depends(LING), db: Session =
 
 # --- Glossaire (F-BO-03) ------------------------------------------------------------------
 
+
 def glossary_view(g: GlossaryEntry) -> dict:
-    return {"id": str(g.id), "ses_term": g.ses_term, "fra_term": g.fra_term, "domain": g.domain, "note": g.note, "created_at": iso(g.created_at)}
+    return {
+        "id": str(g.id),
+        "ses_term": g.ses_term,
+        "fra_term": g.fra_term,
+        "domain": g.domain,
+        "note": g.note,
+        "created_at": iso(g.created_at),
+    }
 
 
 @router.get("/glossary")
@@ -372,13 +523,21 @@ def admin_glossary(q: str = "", _: User = Depends(LING_MOD), db: Session = Depen
     query = select(GlossaryEntry)
     if q:
         like = f"%{q.lower()}%"
-        query = query.where(or_(func.lower(GlossaryEntry.fra_term).like(like), func.lower(GlossaryEntry.ses_term).like(like)))
+        query = query.where(
+            or_(func.lower(GlossaryEntry.fra_term).like(like), func.lower(GlossaryEntry.ses_term).like(like))
+        )
     return [glossary_view(g) for g in db.scalars(query.order_by(GlossaryEntry.fra_term))]
 
 
 @router.post("/glossary")
 def create_glossary(body: GlossaryIn, actor: User = Depends(LING), db: Session = Depends(get_db)):
-    g = GlossaryEntry(ses_term=normalize(body.ses_term, "ses"), fra_term=body.fra_term.strip(), domain=body.domain, note=body.note, validated_by=actor.id)
+    g = GlossaryEntry(
+        ses_term=normalize(body.ses_term, "ses"),
+        fra_term=body.fra_term.strip(),
+        domain=body.domain,
+        note=body.note,
+        validated_by=actor.id,
+    )
     db.add(g)
     db.commit()
     return glossary_view(g)
@@ -389,7 +548,13 @@ def patch_glossary(entry_id: uuid.UUID, body: GlossaryIn, actor: User = Depends(
     g = db.get(GlossaryEntry, entry_id)
     if g is None:
         raise ApiError(404, "not_found")
-    g.ses_term, g.fra_term, g.domain, g.note, g.validated_by = normalize(body.ses_term, "ses"), body.fra_term.strip(), body.domain, body.note, actor.id
+    g.ses_term, g.fra_term, g.domain, g.note, g.validated_by = (
+        normalize(body.ses_term, "ses"),
+        body.fra_term.strip(),
+        body.domain,
+        body.note,
+        actor.id,
+    )
     db.commit()
     return glossary_view(g)
 
@@ -405,6 +570,7 @@ def delete_glossary(entry_id: uuid.UUID, _: User = Depends(LING), db: Session = 
 
 # --- Contributions et traçabilité (NF-10) -------------------------------------------------
 
+
 def target_detail(db: Session, ttype: str, t) -> dict:
     """Historique complet : versions, avis (avec auteurs, visibles des linguistes), statuts."""
     sentences = workflow.target_sentences(t)
@@ -418,7 +584,9 @@ def target_detail(db: Session, ttype: str, t) -> dict:
             users[uid] = u.pseudonym if u else "?"
         return users[uid]
 
-    reviews = db.scalars(select(Review).where(Review.target_type == ttype, Review.target_id == t.id).order_by(Review.created_at))
+    reviews = db.scalars(
+        select(Review).where(Review.target_type == ttype, Review.target_id == t.id).order_by(Review.created_at)
+    )
     base = contribution_view(t, "pair" if ttype == "pair" else "mono")
     return base | {
         "target_type": ttype,
@@ -433,13 +601,34 @@ def target_detail(db: Session, ttype: str, t) -> dict:
         "perceived_varieties": next((s.perceived_varieties for s in sentences if s.lang == "ses"), []),
         "editable": workflow.editable_sides(t),
         "versions": [
-            {"lang": s.lang, "id": str(v.id), "text": v.text, "reason": v.reason, "author": name(v.author_id), "created_at": iso(v.created_at), "current": v.id == s.current_version_id}
-            for s in sentences for v in s.versions
+            {
+                "lang": s.lang,
+                "id": str(v.id),
+                "text": v.text,
+                "reason": v.reason,
+                "author": name(v.author_id),
+                "created_at": iso(v.created_at),
+                "current": v.id == s.current_version_id,
+            }
+            for s in sentences
+            for v in s.versions
         ],
         "reviews": [
-            {"id": str(r.id), "reviewer": name(r.reviewer_id), "decision": r.decision, "effective": r.effective, "reason": r.reason, "comment": r.comment,
-             "revision": r.target_revision, "edit_distance": r.edit_distance, "perceived_variety": r.perceived_variety, "counted": r.counted,
-             "canceled": r.canceled, "duration_ms": r.duration_ms, "created_at": iso(r.created_at)}
+            {
+                "id": str(r.id),
+                "reviewer": name(r.reviewer_id),
+                "decision": r.decision,
+                "effective": r.effective,
+                "reason": r.reason,
+                "comment": r.comment,
+                "revision": r.target_revision,
+                "edit_distance": r.edit_distance,
+                "perceived_variety": r.perceived_variety,
+                "counted": r.counted,
+                "canceled": r.canceled,
+                "duration_ms": r.duration_ms,
+                "created_at": iso(r.created_at),
+            }
             for r in reviews
         ],
     }
@@ -447,8 +636,14 @@ def target_detail(db: Session, ttype: str, t) -> dict:
 
 @router.get("/contributions")
 def list_contributions(
-    type: str = Query("pair", pattern="^(pair|mono)$"), status: str | None = None, q: str = "", domain: str | None = None,
-    cursor: str | None = None, limit: int = Query(50, le=200), _: User = Depends(LING_MOD), db: Session = Depends(get_db),
+    type: str = Query("pair", pattern="^(pair|mono)$"),
+    status: str | None = None,
+    q: str = "",
+    domain: str | None = None,
+    cursor: str | None = None,
+    limit: int = Query(50, le=200),
+    _: User = Depends(LING_MOD),
+    db: Session = Depends(get_db),
 ):
     model = Pair if type == "pair" else Sentence
     query = select(model)
@@ -466,7 +661,12 @@ def list_contributions(
         else:
             query = query.where(func.lower(Sentence.text_normalized).like(like))
     rows, nxt = paginate(db, query, model, cursor, limit)
-    return {"items": [contribution_view(r, type) | {"flags": r.flags or [], "reserved_test": r.reserved_test} for r in rows], "next_cursor": nxt}
+    return {
+        "items": [
+            contribution_view(r, type) | {"flags": r.flags or [], "reserved_test": r.reserved_test} for r in rows
+        ],
+        "next_cursor": nxt,
+    }
 
 
 @router.get("/contributions/{ttype}/{target_id}")
@@ -493,8 +693,15 @@ def mark_test(body: MarkTestIn, actor: User = Depends(LING), db: Session = Depen
 
 # --- File d'audit linguiste (F-BO-04) -----------------------------------------------------
 
+
 @router.get("/audit")
-def audit_queue(kind: str | None = None, status: str = "open", limit: int = Query(30, le=100), _: User = Depends(LING), db: Session = Depends(get_db)):
+def audit_queue(
+    kind: str | None = None,
+    status: str = "open",
+    limit: int = Query(30, le=100),
+    _: User = Depends(LING),
+    db: Session = Depends(get_db),
+):
     q = select(AuditItem).where(AuditItem.status == status)
     if kind:
         q = q.where(AuditItem.kind == kind)
@@ -504,8 +711,24 @@ def audit_queue(kind: str | None = None, status: str = "open", limit: int = Quer
             t = workflow.load_target(db, a.target_type, a.target_id)
         except ApiError:
             continue
-        items.append({"id": str(a.id), "kind": a.kind, "week": a.week, "status": a.status, "decision": a.decision, "note": a.note, "created_at": iso(a.created_at), "target": target_detail(db, a.target_type, t)})
-    counts = {k: c for k, c in db.execute(select(AuditItem.kind, func.count()).where(AuditItem.status == "open").group_by(AuditItem.kind))}
+        items.append(
+            {
+                "id": str(a.id),
+                "kind": a.kind,
+                "week": a.week,
+                "status": a.status,
+                "decision": a.decision,
+                "note": a.note,
+                "created_at": iso(a.created_at),
+                "target": target_detail(db, a.target_type, t),
+            }
+        )
+    counts = {
+        k: c
+        for k, c in db.execute(
+            select(AuditItem.kind, func.count()).where(AuditItem.status == "open").group_by(AuditItem.kind)
+        )
+    }
     return {"items": items, "counts": counts}
 
 
@@ -539,12 +762,21 @@ def audit_decide(item_id: uuid.UUID, body: AuditDecisionIn, actor: User = Depend
     a.note = body.note
     a.decided_by = actor.id
     a.decided_at = utcnow()
-    audit.log(db, actor.id, "audit.decide", f"{a.target_type}:{a.target_id}", decision=body.decision, kind=a.kind, reason=body.reason)
+    audit.log(
+        db,
+        actor.id,
+        "audit.decide",
+        f"{a.target_type}:{a.target_id}",
+        decision=body.decision,
+        kind=a.kind,
+        reason=body.reason,
+    )
     db.commit()
     return {"ok": True, "target_status": t.status}
 
 
 # --- Signalements et alertes de modération ------------------------------------------------
+
 
 @router.get("/reports")
 def list_reports(status: str = "open", _: User = Depends(LING_MOD), db: Session = Depends(get_db)):
@@ -559,13 +791,27 @@ def list_reports(status: str = "open", _: User = Depends(LING_MOD), db: Session 
             if t is not None:
                 text = (t.ses.current_text + " — " + t.fra.current_text) if isinstance(t, Pair) else t.current_text
         reporter = db.get(User, r.user_id) if r.user_id else None
-        out.append({"id": str(r.id), "target_type": r.target_type, "target_id": str(r.target_id), "text": text, "reason": r.reason, "comment": r.comment,
-                    "status": r.status, "resolution": r.resolution, "reporter": reporter.pseudonym if reporter else None, "created_at": iso(r.created_at)})
+        out.append(
+            {
+                "id": str(r.id),
+                "target_type": r.target_type,
+                "target_id": str(r.target_id),
+                "text": text,
+                "reason": r.reason,
+                "comment": r.comment,
+                "status": r.status,
+                "resolution": r.resolution,
+                "reporter": reporter.pseudonym if reporter else None,
+                "created_at": iso(r.created_at),
+            }
+        )
     return out
 
 
 @router.post("/reports/{report_id}/resolve")
-def resolve_report(report_id: uuid.UUID, body: ReportResolveIn, actor: User = Depends(LING_MOD), db: Session = Depends(get_db)):
+def resolve_report(
+    report_id: uuid.UUID, body: ReportResolveIn, actor: User = Depends(LING_MOD), db: Session = Depends(get_db)
+):
     r = db.get(Report, report_id)
     if r is None:
         raise ApiError(404, "not_found")
@@ -590,10 +836,25 @@ def resolve_report(report_id: uuid.UUID, body: ReportResolveIn, actor: User = De
 @router.get("/flags")
 def list_flags(status: str = "open", _: User = Depends(MOD), db: Session = Depends(get_db)):
     out = []
-    for f in db.scalars(select(ModerationFlag).where(ModerationFlag.status == status).order_by(ModerationFlag.created_at.desc()).limit(300)):
+    for f in db.scalars(
+        select(ModerationFlag)
+        .where(ModerationFlag.status == status)
+        .order_by(ModerationFlag.created_at.desc())
+        .limit(300)
+    ):
         u = db.get(User, f.user_id) if f.user_id else None
-        out.append({"id": str(f.id), "kind": f.kind, "detail": f.detail, "status": f.status, "user_id": str(f.user_id) if f.user_id else None,
-                    "pseudonym": u.pseudonym if u else None, "reliability": round(u.reliability, 3) if u else None, "created_at": iso(f.created_at)})
+        out.append(
+            {
+                "id": str(f.id),
+                "kind": f.kind,
+                "detail": f.detail,
+                "status": f.status,
+                "user_id": str(f.user_id) if f.user_id else None,
+                "pseudonym": u.pseudonym if u else None,
+                "reliability": round(u.reliability, 3) if u else None,
+                "created_at": iso(f.created_at),
+            }
+        )
     return out
 
 
@@ -616,33 +877,63 @@ def resolve_flag(flag_id: uuid.UUID, body: FlagResolveIn, actor: User = Depends(
 
 # --- Imports (F-IMP-01 à F-IMP-05) --------------------------------------------------------
 
+
 def import_view(b: ImportBatch) -> dict:
     return {
-        "id": str(b.id), "kind": b.kind, "filename": b.filename, "source": b.source, "rights_holder": b.rights_holder, "agreement_ref": b.agreement_ref,
-        "license": b.license, "circuit": b.circuit, "domain": b.domain, "status": b.status, "row_count": b.row_count, "imported_count": b.imported_count,
-        "error_count": b.error_count, "errors": b.errors[:200], "created_at": iso(b.created_at), "finished_at": iso(b.finished_at),
+        "id": str(b.id),
+        "kind": b.kind,
+        "filename": b.filename,
+        "source": b.source,
+        "rights_holder": b.rights_holder,
+        "agreement_ref": b.agreement_ref,
+        "license": b.license,
+        "circuit": b.circuit,
+        "domain": b.domain,
+        "status": b.status,
+        "row_count": b.row_count,
+        "imported_count": b.imported_count,
+        "error_count": b.error_count,
+        "errors": b.errors[:200],
+        "created_at": iso(b.created_at),
+        "finished_at": iso(b.finished_at),
         "campaign_id": str(b.campaign_id) if b.campaign_id else None,
     }
 
 
 @router.post("/imports/preview")
-async def import_preview(kind: str = Form(...), file: UploadFile = File(...), _: User = Depends(ADMIN), db: Session = Depends(get_db)):
+async def import_preview(
+    kind: str = Form(...), file: UploadFile = File(...), _: User = Depends(ADMIN), db: Session = Depends(get_db)
+):
     data = await file.read()
     return importer.preview(db, data, file.filename or "upload.txt", kind)
 
 
 @router.post("/imports")
 async def create_import(
-    kind: str = Form(...), source: str = Form(...), rights_holder: str = Form(...), agreement_ref: str = Form(...), license: str = Form(...),
-    circuit: str = Form("review"), domain: str | None = Form(None), campaign_id: str | None = Form(None),
-    file: UploadFile = File(...), agreement_file: UploadFile = File(...), actor: User = Depends(ADMIN), db: Session = Depends(get_db),
+    kind: str = Form(...),
+    source: str = Form(...),
+    rights_holder: str = Form(...),
+    agreement_ref: str = Form(...),
+    license: str = Form(...),
+    circuit: str = Form("review"),
+    domain: str | None = Form(None),
+    campaign_id: str | None = Form(None),
+    file: UploadFile = File(...),
+    agreement_file: UploadFile = File(...),
+    actor: User = Depends(ADMIN),
+    db: Session = Depends(get_db),
 ):
     """F-IMP-02 : pas d'import sans provenance complète ni accord écrit joint."""
     if kind not in importer.KINDS:
         raise ApiError(422, "invalid_kind")
     if circuit not in ("validated", "review"):
         raise ApiError(422, "invalid_circuit")
-    for label, value in (("source", source), ("rights_holder", rights_holder), ("agreement_ref", agreement_ref), ("license", license)):
+    for label, value in (
+        ("source", source),
+        ("rights_holder", rights_holder),
+        ("agreement_ref", agreement_ref),
+        ("license", license),
+    ):
         if not value or not value.strip():
             raise ApiError(422, "provenance_required", f"Champ obligatoire : {label}")
     agreement = await agreement_file.read()
@@ -650,14 +941,27 @@ async def create_import(
         raise ApiError(422, "agreement_required", "Le document d'accord écrit est obligatoire.")
     data = await file.read()
     importer.read_rows(data, file.filename or "")  # valide le format
-    batch = ImportBatch(kind=kind, filename=file.filename or "upload", file_uri="", source=source.strip(), rights_holder=rights_holder.strip(),
-                        agreement_ref=agreement_ref.strip(), agreement_file="", license=license.strip(), circuit=circuit, domain=domain or None,
-                        campaign_id=uuid.UUID(campaign_id) if campaign_id else None, created_by=actor.id)
+    batch = ImportBatch(
+        kind=kind,
+        filename=file.filename or "upload",
+        file_uri="",
+        source=source.strip(),
+        rights_holder=rights_holder.strip(),
+        agreement_ref=agreement_ref.strip(),
+        agreement_file="",
+        license=license.strip(),
+        circuit=circuit,
+        domain=domain or None,
+        campaign_id=uuid.UUID(campaign_id) if campaign_id else None,
+        created_by=actor.id,
+    )
     db.add(batch)
     db.flush()
     batch.file_uri = storage.put(f"imports/{batch.id}/{file.filename}", data)
     batch.agreement_file = storage.put(f"imports/{batch.id}/accord-{agreement_file.filename}", agreement)
-    audit.log(db, actor.id, "import.create", f"import:{batch.id}", kind=kind, source=source, circuit=circuit, license=license)
+    audit.log(
+        db, actor.id, "import.create", f"import:{batch.id}", kind=kind, source=source, circuit=circuit, license=license
+    )
     db.commit()
     dispatch(run_import, str(batch.id))
     db.refresh(batch)
@@ -689,6 +993,7 @@ def cancel_import(batch_id: uuid.UUID, actor: User = Depends(ADMIN), db: Session
 
 # --- Campagnes et partenaires (F-BO-06) ---------------------------------------------------
 
+
 @router.get("/campaigns")
 def admin_campaigns(_: User = Depends(ANY), db: Session = Depends(get_db)):
     out = []
@@ -696,7 +1001,9 @@ def admin_campaigns(_: User = Depends(ANY), db: Session = Depends(get_db)):
         v = campaign_view(db, c, full=True)
         v["referral_code"] = c.referral_code
         v["params"] = c.params
-        v["sources"] = db.scalar(select(func.count()).select_from(SourceSentence).where(SourceSentence.campaign_id == c.id)) or 0
+        v["sources"] = (
+            db.scalar(select(func.count()).select_from(SourceSentence).where(SourceSentence.campaign_id == c.id)) or 0
+        )
         out.append(v)
     return out
 
@@ -706,9 +1013,19 @@ def create_campaign(body: CampaignIn, actor: User = Depends(MOD), db: Session = 
     code = (body.referral_code or secrets.token_hex(3)).upper()
     if db.scalar(select(Campaign.id).where(func.upper(Campaign.referral_code) == code)):
         raise ApiError(409, "code_taken", "Code de parrainage déjà utilisé.")
-    c = Campaign(name=body.name, description=body.description, partner=body.partner, partner_kind=body.partner_kind, domain=body.domain,
-                 referral_code=code, goal_count=body.goal_count, starts_at=(body.starts_at or utcnow()).replace(tzinfo=None),
-                 ends_at=body.ends_at.replace(tzinfo=None) if body.ends_at else None, params=body.params, active=body.active)
+    c = Campaign(
+        name=body.name,
+        description=body.description,
+        partner=body.partner,
+        partner_kind=body.partner_kind,
+        domain=body.domain,
+        referral_code=code,
+        goal_count=body.goal_count,
+        starts_at=(body.starts_at or utcnow()).replace(tzinfo=None),
+        ends_at=body.ends_at.replace(tzinfo=None) if body.ends_at else None,
+        params=body.params,
+        active=body.active,
+    )
     db.add(c)
     db.flush()
     audit.log(db, actor.id, "campaign.create", f"campaign:{c.id}", name=c.name)
@@ -717,7 +1034,14 @@ def create_campaign(body: CampaignIn, actor: User = Depends(MOD), db: Session = 
 
     if c.active:
         for (uid,) in db.execute(select(User.id).where(User.status == "active", ~User.pseudonym.like("tmp-%"))):
-            notifications.notify(db, uid, "campaign", "Nouvelle campagne", f"« {c.name} » est ouverte. Rejoignez-la avec le code {c.referral_code} !", campaign_id=c.id)
+            notifications.notify(
+                db,
+                uid,
+                "campaign",
+                "Nouvelle campagne",
+                f"« {c.name} » est ouverte. Rejoignez-la avec le code {c.referral_code} !",
+                campaign_id=c.id,
+            )
         db.commit()
     return campaign_view(db, c, full=True) | {"referral_code": c.referral_code}
 
@@ -741,9 +1065,19 @@ def patch_campaign(campaign_id: uuid.UUID, body: CampaignIn, actor: User = Depen
 
 # --- Exports (F-BO-07, § 8) ---------------------------------------------------------------
 
+
 def export_view(e: Export) -> dict:
-    return {"id": str(e.id), "version": e.version, "filters": e.filters, "counts": e.counts, "checksum": e.checksum, "schema_version": e.schema_version,
-            "status": e.status, "notes": e.notes, "created_at": iso(e.created_at)}
+    return {
+        "id": str(e.id),
+        "version": e.version,
+        "filters": e.filters,
+        "counts": e.counts,
+        "checksum": e.checksum,
+        "schema_version": e.schema_version,
+        "status": e.status,
+        "notes": e.notes,
+        "created_at": iso(e.created_at),
+    }
 
 
 @router.get("/exports")
@@ -771,10 +1105,15 @@ def download_export(export_id: uuid.UUID, actor: User = Depends(ADMIN), db: Sess
         raise ApiError(404, "not_found")
     audit.log(db, actor.id, "export.download", f"export:{e.id}")
     db.commit()
-    return Response(storage.get(e.file_uri), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{e.version}.zip"'})
+    return Response(
+        storage.get(e.file_uri),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{e.version}.zip"'},
+    )
 
 
 # --- Paramètres et textes légaux (F-BO-08) ------------------------------------------------
+
 
 @router.get("/settings")
 def get_settings_(_: User = Depends(ANY), db: Session = Depends(get_db)):
@@ -788,27 +1127,61 @@ def put_settings(body: SettingsIn, actor: User = Depends(ADMIN), db: Session = D
         raise ApiError(422, "unknown_settings", ", ".join(unknown))
     before = settings_store.get_all(db)
     values = settings_store.set_many(db, body.values)
-    audit.log(db, actor.id, "settings.update", None, changes={k: {"before": before.get(k), "after": v} for k, v in body.values.items() if before.get(k) != v})
+    audit.log(
+        db,
+        actor.id,
+        "settings.update",
+        None,
+        changes={k: {"before": before.get(k), "after": v} for k, v in body.values.items() if before.get(k) != v},
+    )
     db.commit()
     return {"values": values, "defaults": settings_store.DEFAULTS}
 
 
 @router.get("/legal")
 def list_legal(_: User = Depends(ANY), db: Session = Depends(get_db)):
-    return [{"id": str(d.id), "doc_type": d.doc_type, "version": d.version, "lang": d.lang, "title": d.title, "body": d.body, "current": d.current, "created_at": iso(d.created_at)}
-            for d in db.scalars(select(LegalDocument).order_by(LegalDocument.doc_type, LegalDocument.created_at.desc()))]
+    return [
+        {
+            "id": str(d.id),
+            "doc_type": d.doc_type,
+            "version": d.version,
+            "lang": d.lang,
+            "title": d.title,
+            "body": d.body,
+            "current": d.current,
+            "created_at": iso(d.created_at),
+        }
+        for d in db.scalars(select(LegalDocument).order_by(LegalDocument.doc_type, LegalDocument.created_at.desc()))
+    ]
 
 
 @router.post("/legal")
 def publish_legal(body: LegalIn, actor: User = Depends(ADMIN), db: Session = Depends(get_db)):
     """Publier une nouvelle version : les utilisateurs devront ré-accepter les documents obligatoires."""
-    existing = db.scalar(select(LegalDocument).where(LegalDocument.doc_type == body.doc_type, LegalDocument.version == body.version, LegalDocument.lang == body.lang))
+    existing = db.scalar(
+        select(LegalDocument).where(
+            LegalDocument.doc_type == body.doc_type,
+            LegalDocument.version == body.version,
+            LegalDocument.lang == body.lang,
+        )
+    )
     if existing:
         existing.title, existing.body = body.title, body.body
     else:
-        for d in db.scalars(select(LegalDocument).where(LegalDocument.doc_type == body.doc_type, LegalDocument.lang == body.lang)):
+        for d in db.scalars(
+            select(LegalDocument).where(LegalDocument.doc_type == body.doc_type, LegalDocument.lang == body.lang)
+        ):
             d.current = False
-        db.add(LegalDocument(doc_type=body.doc_type, version=body.version, lang=body.lang, title=body.title, body=body.body, current=True))
+        db.add(
+            LegalDocument(
+                doc_type=body.doc_type,
+                version=body.version,
+                lang=body.lang,
+                title=body.title,
+                body=body.body,
+                current=True,
+            )
+        )
     if body.doc_type in ("terms", "license", "privacy"):
         versions = dict(settings_store.get(db, "legal_versions"))
         versions[body.doc_type] = body.version
@@ -820,8 +1193,15 @@ def publish_legal(body: LegalIn, actor: User = Depends(ADMIN), db: Session = Dep
 
 # --- Journal d'audit (F-BO-09) ------------------------------------------------------------
 
+
 @router.get("/audit-log")
-def audit_log(action: str | None = None, cursor: str | None = None, limit: int = Query(100, le=500), _: User = Depends(ADMIN), db: Session = Depends(get_db)):
+def audit_log(
+    action: str | None = None,
+    cursor: str | None = None,
+    limit: int = Query(100, le=500),
+    _: User = Depends(ADMIN),
+    db: Session = Depends(get_db),
+):
     q = select(AuditLog)
     if action:
         q = q.where(AuditLog.action.like(f"{action}%"))
@@ -832,7 +1212,16 @@ def audit_log(action: str | None = None, cursor: str | None = None, limit: int =
         if a.actor_id and a.actor_id not in names:
             u = db.get(User, a.actor_id)
             names[a.actor_id] = u.pseudonym if u else "?"
-        out.append({"id": str(a.id), "actor": names.get(a.actor_id, "système"), "action": a.action, "target": a.target, "payload": a.payload, "created_at": iso(a.created_at)})
+        out.append(
+            {
+                "id": str(a.id),
+                "actor": names.get(a.actor_id, "système"),
+                "action": a.action,
+                "target": a.target,
+                "payload": a.payload,
+                "created_at": iso(a.created_at),
+            }
+        )
     return {"items": out, "next_cursor": nxt}
 
 
@@ -840,5 +1229,6 @@ def audit_log(action: str | None = None, cursor: str | None = None, limit: int =
 def queue_stats(_: User = Depends(ANY), db: Session = Depends(get_db)):
     return {
         "in_review_pairs": db.scalar(select(func.count()).select_from(Pair).where(Pair.status == ST_IN_REVIEW)) or 0,
-        "validated_pairs": db.scalar(select(func.count()).select_from(Pair).where(Pair.status.in_(VALIDATED_STATES))) or 0,
+        "validated_pairs": db.scalar(select(func.count()).select_from(Pair).where(Pair.status.in_(VALIDATED_STATES)))
+        or 0,
     }

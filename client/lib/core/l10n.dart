@@ -12,32 +12,38 @@ extension L10nX on BuildContext {
 }
 
 /// Le sonray (« ses ») n'a pas de traductions Material/Cupertino : on retombe sur le français.
-class FallbackMaterialDelegate extends LocalizationsDelegate<MaterialLocalizations> {
+class FallbackMaterialDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
   const FallbackMaterialDelegate();
   @override
   bool isSupported(Locale locale) => locale.languageCode == 'ses';
   @override
-  Future<MaterialLocalizations> load(Locale locale) => GlobalMaterialLocalizations.delegate.load(const Locale('fr'));
+  Future<MaterialLocalizations> load(Locale locale) =>
+      GlobalMaterialLocalizations.delegate.load(const Locale('fr'));
   @override
   bool shouldReload(covariant LocalizationsDelegate old) => false;
 }
 
-class FallbackCupertinoDelegate extends LocalizationsDelegate<CupertinoLocalizations> {
+class FallbackCupertinoDelegate
+    extends LocalizationsDelegate<CupertinoLocalizations> {
   const FallbackCupertinoDelegate();
   @override
   bool isSupported(Locale locale) => locale.languageCode == 'ses';
   @override
-  Future<CupertinoLocalizations> load(Locale locale) => GlobalCupertinoLocalizations.delegate.load(const Locale('fr'));
+  Future<CupertinoLocalizations> load(Locale locale) =>
+      GlobalCupertinoLocalizations.delegate.load(const Locale('fr'));
   @override
   bool shouldReload(covariant LocalizationsDelegate old) => false;
 }
 
-class FallbackWidgetsDelegate extends LocalizationsDelegate<WidgetsLocalizations> {
+class FallbackWidgetsDelegate
+    extends LocalizationsDelegate<WidgetsLocalizations> {
   const FallbackWidgetsDelegate();
   @override
   bool isSupported(Locale locale) => locale.languageCode == 'ses';
   @override
-  Future<WidgetsLocalizations> load(Locale locale) => GlobalWidgetsLocalizations.delegate.load(const Locale('fr'));
+  Future<WidgetsLocalizations> load(Locale locale) =>
+      GlobalWidgetsLocalizations.delegate.load(const Locale('fr'));
   @override
   bool shouldReload(covariant LocalizationsDelegate old) => false;
 }
@@ -55,30 +61,30 @@ const appLocalizationsDelegates = <LocalizationsDelegate<dynamic>>[
 /// Libellés dynamiques (codes serveur → textes ARB).
 extension Labels on AppLocalizations {
   String domain(String? code) => switch (code) {
-        'vie_quotidienne' => domain_vie_quotidienne,
-        'sante' => domain_sante,
-        'agriculture_elevage' => domain_agriculture_elevage,
-        'education' => domain_education,
-        'administration' => domain_administration,
-        'actualite' => domain_actualite,
-        _ => allDomains,
-      };
+    'vie_quotidienne' => domain_vie_quotidienne,
+    'sante' => domain_sante,
+    'agriculture_elevage' => domain_agriculture_elevage,
+    'education' => domain_education,
+    'administration' => domain_administration,
+    'actualite' => domain_actualite,
+    _ => allDomains,
+  };
 
   String variety(String? code) => switch (code) {
-        'gao' => variety_gao,
-        'tombouctou' => variety_tombouctou,
-        'zarma' => variety_zarma,
-        _ => variety_other,
-      };
+    'gao' => variety_gao,
+    'tombouctou' => variety_tombouctou,
+    'zarma' => variety_zarma,
+    _ => variety_other,
+  };
 
   String genre(String code) => switch (code) {
-        'dialogue' => genre_dialogue,
-        'recit' => genre_recit,
-        'conte' => genre_conte,
-        'proverbe' => genre_proverbe,
-        'actualite_locale' => genre_actualite_locale,
-        _ => genre_autre,
-      };
+    'dialogue' => genre_dialogue,
+    'recit' => genre_recit,
+    'conte' => genre_conte,
+    'proverbe' => genre_proverbe,
+    'actualite_locale' => genre_actualite_locale,
+    _ => genre_autre,
+  };
 
   String reason(String? code) {
     final c = (code ?? 'other').replaceFirst('fra_', '');
@@ -101,54 +107,58 @@ extension Labels on AppLocalizations {
   }
 
   String report(String code) => switch (code) {
-        'incomprehensible' => report_incomprehensible,
-        'offensive' => report_offensive,
-        'erroneous' => report_erroneous,
-        _ => report_other,
-      };
+    'incomprehensible' => report_incomprehensible,
+    'offensive' => report_offensive,
+    'erroneous' => report_erroneous,
+    _ => report_other,
+  };
 
   String status(String code) => switch (code) {
-        'submitted' => status_submitted,
-        'in_review' => status_in_review,
-        'validated' => status_validated,
-        'rejected' => status_rejected,
-        'arbitration' => status_arbitration,
-        'auto_rejected' => status_auto_rejected,
-        'exported' => status_exported,
-        'canceled' => status_canceled,
-        'pending' => status_pending,
-        'rejected_auto' => status_auto_rejected,
-        _ => status_conflict,
-      };
+    'submitted' => status_submitted,
+    'in_review' => status_in_review,
+    'validated' => status_validated,
+    'rejected' => status_rejected,
+    'arbitration' => status_arbitration,
+    'auto_rejected' => status_auto_rejected,
+    'exported' => status_exported,
+    'canceled' => status_canceled,
+    'pending' => status_pending,
+    'rejected_auto' => status_auto_rejected,
+    _ => status_conflict,
+  };
 
   String flag(String code) => switch (code) {
-        'length_ratio' => flag_length_ratio,
-        'personal_data' => flag_personal_data,
-        'mt_suspected' => flag_mt_suspected,
-        _ => code,
-      };
+    'length_ratio' => flag_length_ratio,
+    'personal_data' => flag_personal_data,
+    'mt_suspected' => flag_mt_suspected,
+    _ => code,
+  };
 
   String role(String code) => switch (code) {
-        'validator' => roleValidator,
-        'linguist' => roleLinguist,
-        'moderator' => roleModerator,
-        'admin' => roleAdmin,
-        _ => roleContributor,
-      };
+    'validator' => roleValidator,
+    'linguist' => roleLinguist,
+    'moderator' => roleModerator,
+    'admin' => roleAdmin,
+    _ => roleContributor,
+  };
 
   String notif(String code) => switch (code) {
-        'validated' => notif_validated,
-        'rejected' => notif_rejected,
-        'badge' => notif_badge,
-        'campaign' => notif_campaign,
-        _ => notif_goal,
-      };
+    'validated' => notif_validated,
+    'rejected' => notif_rejected,
+    'badge' => notif_badge,
+    'campaign' => notif_campaign,
+    _ => notif_goal,
+  };
 }
 
 String formatDate(BuildContext context, DateTime d, {bool withTime = false}) {
-  final loc = Localizations.localeOf(context).languageCode == 'ses' ? 'fr' : Localizations.localeOf(context).languageCode;
+  final loc = Localizations.localeOf(context).languageCode == 'ses'
+      ? 'fr'
+      : Localizations.localeOf(context).languageCode;
   final local = d.toLocal();
-  return withTime ? DateFormat.yMMMd(loc).add_Hm().format(local) : DateFormat.yMMMd(loc).format(local);
+  return withTime
+      ? DateFormat.yMMMd(loc).add_Hm().format(local)
+      : DateFormat.yMMMd(loc).format(local);
 }
 
 String relativeTime(BuildContext context, DateTime d) {

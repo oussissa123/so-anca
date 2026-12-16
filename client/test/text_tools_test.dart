@@ -9,21 +9,43 @@ void main() {
   });
 
   test('découpage en phrases', () {
-    expect(splitSentences('Ay ga koy. Ni ga kaa !\nBoro go'), ['Ay ga koy.', 'Ni ga kaa !', 'Boro go']);
+    expect(splitSentences('Ay ga koy. Ni ga kaa !\nBoro go'), [
+      'Ay ga koy.',
+      'Ni ga kaa !',
+      'Boro go',
+    ]);
   });
 
   test('blocages à l\'envoi (F-CLA-03)', () {
     expect(liveCheck('', lang: 'ses').blocking, Blocking.empty);
-    expect(liveCheck('Je vais.', lang: 'fra', source: 'je vais.').blocking, Blocking.identical);
+    expect(
+      liveCheck('Je vais.', lang: 'fra', source: 'je vais.').blocking,
+      Blocking.identical,
+    );
     expect(liveCheck('a ' * 200, lang: 'ses').blocking, Blocking.tooLong);
     expect(liveCheck('ay ga koy', lang: 'ses').ok, isTrue);
   });
 
   test('avertissements en direct (F-CLA-02)', () {
-    final r = liveCheck('ay ga koy le marché 70 12 34 56', lang: 'ses', alphabet: 'abcdefghijklmnopqrstuvwxyz', frenchWords: {'le'});
-    expect(r.warnings, containsAll([Warning.frenchWords, Warning.outsideAlphabet, Warning.personalData]));
+    final r = liveCheck(
+      'ay ga koy le marché 70 12 34 56',
+      lang: 'ses',
+      alphabet: 'abcdefghijklmnopqrstuvwxyz',
+      frenchWords: {'le'},
+    );
+    expect(
+      r.warnings,
+      containsAll([
+        Warning.frenchWords,
+        Warning.outsideAlphabet,
+        Warning.personalData,
+      ]),
+    );
     expect(liveCheck('ay', lang: 'ses').warnings, contains(Warning.tooShort));
-    expect(liveCheck('ay ga koy habu ni boro', lang: 'ses', source: 'Oui.').warnings, contains(Warning.lengthRatio));
+    expect(
+      liveCheck('ay ga koy habu ni boro', lang: 'ses', source: 'Oui.').warnings,
+      contains(Warning.lengthRatio),
+    );
   });
 
   test('UUID v7 triables', () {

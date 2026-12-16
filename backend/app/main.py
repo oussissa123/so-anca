@@ -34,7 +34,13 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(GZipMiddleware, minimum_size=500)  # NF-02 : < 50 Ko par lot
     origins = [o.strip() for o in s.cors_origins.split(",")] if s.cors_origins else []
-    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"], expose_headers=["Content-Disposition"])
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["*"],
+        allow_headers=["*"],
+        expose_headers=["Content-Disposition"],
+    )
     errors.install(app)
 
     @app.middleware("http")

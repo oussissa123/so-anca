@@ -36,7 +36,7 @@ def read_rows(data: bytes, filename: str) -> list[dict]:
     name = filename.lower()
     if name.endswith(".jsonl") or name.endswith(".ndjson"):
         rows = []
-        for i, line in enumerate(text.splitlines(), 1):
+        for line in text.splitlines():
             if not line.strip():
                 continue
             try:
@@ -153,11 +153,21 @@ def run(db: Session, batch: ImportBatch) -> ImportBatch:
                 errors.append({"line": i, "error": "duplicate_in_file"})
                 continue
             seen.add(key)
-            db.add(SourceSentence(
-                lang=lang, text=normalize(parsed["text"], lang), text_normalized=normalize(parsed["text"], lang), domain=domain,
-                origin="import", license=batch.license, campaign_id=batch.campaign_id, import_batch_id=batch.id,
-                priority=parsed["priority"], mt_output=parsed.get("mt_output"), target_count=(settings_store.get(db, "default_target_count")),
-            ))
+            db.add(
+                SourceSentence(
+                    lang=lang,
+                    text=normalize(parsed["text"], lang),
+                    text_normalized=normalize(parsed["text"], lang),
+                    domain=domain,
+                    origin="import",
+                    license=batch.license,
+                    campaign_id=batch.campaign_id,
+                    import_batch_id=batch.id,
+                    priority=parsed["priority"],
+                    mt_output=parsed.get("mt_output"),
+                    target_count=(settings_store.get(db, "default_target_count")),
+                )
+            )
             imported += 1
             continue
         key = norm_key(parsed["ses"], "ses")
@@ -166,16 +176,47 @@ def run(db: Session, batch: ImportBatch) -> ImportBatch:
             continue
         seen.add(key)
         doc = doc_for(parsed.get("document"))
-        ses_s = new_sentence(db, text=parsed["ses"], lang="ses", user=None, status=status, domain=domain, document_id=doc.id,
-                             position=i, in_pair=batch.kind == "parallel", source_kind="import", license=batch.license, import_batch_id=batch.id)
+        ses_s = new_sentence(
+            db,
+            text=parsed["ses"],
+            lang="ses",
+            user=None,
+            status=status,
+            domain=domain,
+            document_id=doc.id,
+            position=i,
+            in_pair=batch.kind == "parallel",
+            source_kind="import",
+            license=batch.license,
+            import_batch_id=batch.id,
+        )
         ses_s.variety = "gao"
         if status == ST_VALIDATED:
             ses_s.validated_at = ses_s.decided_at = utcnow()
         if batch.kind == "parallel":
-            fra_s = new_sentence(db, text=parsed["fra"], lang="fra", user=None, status=status, domain=domain, document_id=doc.id,
-                                 position=i, in_pair=True, source_kind="import", license=batch.license, import_batch_id=batch.id)
-            p = Pair(ses_sentence_id=ses_s.id, fra_sentence_id=fra_s.id, origin_lang="ses", domain=domain, status=status,
-                     source_kind="import", import_batch_id=batch.id)
+            fra_s = new_sentence(
+                db,
+                text=parsed["fra"],
+                lang="fra",
+                user=None,
+                status=status,
+                domain=domain,
+                document_id=doc.id,
+                position=i,
+                in_pair=True,
+                source_kind="import",
+                license=batch.license,
+                import_batch_id=batch.id,
+            )
+            p = Pair(
+                ses_sentence_id=ses_s.id,
+                fra_sentence_id=fra_s.id,
+                origin_lang="ses",
+                domain=domain,
+                status=status,
+                source_kind="import",
+                import_batch_id=batch.id,
+            )
             if status == ST_VALIDATED:
                 p.validated_at = p.decided_at = utcnow()
                 p.agreement = 1.0
@@ -196,7 +237,9 @@ def run(db: Session, batch: ImportBatch) -> ImportBatch:
 def cancel(db: Session, batch: ImportBatch, actor_id) -> ImportBatch:
     """F-IMP-05 : annulation tant qu'aucun élément n'a été exporté."""
     for model in (Pair, Sentence):
-        exported = db.scalar(select(model.id).where(model.import_batch_id == batch.id, model.exported_version.is_not(None)).limit(1))
+        exported = db.scalar(
+            select(model.id).where(model.import_batch_id == batch.id, model.exported_version.is_not(None)).limit(1)
+        )
         if exported:
             raise ApiError(409, "already_exported", "Des éléments de ce lot figurent déjà dans un export.")
     for model in (Pair, Sentence):

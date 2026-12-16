@@ -34,7 +34,9 @@ router = APIRouter(tags=["me"])
 
 def user_view(db: Session, u: User) -> dict:
     versions = settings_store.get(db, "legal_versions")
-    consents = {c.doc_type: c for c in db.scalars(select(Consent).where(Consent.user_id == u.id, Consent.revoked_at.is_(None)))}
+    consents = {
+        c.doc_type: c for c in db.scalars(select(Consent).where(Consent.user_id == u.id, Consent.revoked_at.is_(None)))
+    }
     consent_ok = all(t in consents and consents[t].doc_version == v for t, v in versions.items())
     phone = None
     if u.phone_enc:
@@ -85,7 +87,7 @@ def check_pseudonym(pseudonym: str, user: User = Depends(current_user), db: Sess
 @router.patch("/me")
 def patch_me(body: ProfileIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     data = body.model_dump(exclude_unset=True)
-    if "pseudonym" in data and data["pseudonym"]:
+    if data.get("pseudonym"):
         p = data["pseudonym"]
         if p.lower().startswith(("tmp-", "anonyme-", "admin")):
             raise ApiError(422, "pseudonym_invalid", "Ce pseudonyme n'est pas autorisé.")
@@ -101,7 +103,14 @@ def patch_me(body: ProfileIn, user: User = Depends(current_user), db: Session = 
     if "level_ses" in data:
         levels["ses"] = data["level_ses"]
     user.lang_levels = levels
-    if not user.pseudonym.startswith("tmp-") and user.variety and user.region and user.country and levels.get("fra") and levels.get("ses"):
+    if (
+        not user.pseudonym.startswith("tmp-")
+        and user.variety
+        and user.region
+        and user.country
+        and levels.get("fra")
+        and levels.get("ses")
+    ):
         user.profile_done = True
     db.commit()
     return user_view(db, user)
@@ -113,7 +122,9 @@ def add_consents(body: ConsentsIn, user: User = Depends(current_user), db: Sessi
     versions = settings_store.get(db, "legal_versions")
     for c in body.consents:
         if versions.get(c.doc_type) != c.doc_version:
-            raise ApiError(409, "outdated_version", f"Version obsolète de {c.doc_type}.", current=versions.get(c.doc_type))
+            raise ApiError(
+                409, "outdated_version", f"Version obsolète de {c.doc_type}.", current=versions.get(c.doc_type)
+            )
         db.add(Consent(user_id=user.id, doc_type=c.doc_type, doc_version=c.doc_version, lang=c.lang))
     db.commit()
     return user_view(db, user)
@@ -122,7 +133,13 @@ def add_consents(body: ConsentsIn, user: User = Depends(current_user), db: Sessi
 @router.get("/me/consents")
 def list_consents(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return [
-        {"doc_type": c.doc_type, "doc_version": c.doc_version, "lang": c.lang, "accepted_at": iso(c.accepted_at), "revoked_at": iso(c.revoked_at)}
+        {
+            "doc_type": c.doc_type,
+            "doc_version": c.doc_version,
+            "lang": c.lang,
+            "accepted_at": iso(c.accepted_at),
+            "revoked_at": iso(c.revoked_at),
+        }
         for c in db.scalars(select(Consent).where(Consent.user_id == user.id).order_by(Consent.accepted_at.desc()))
     ]
 
@@ -177,14 +194,43 @@ def export_my_data(user: User = Depends(current_user), db: Session = Depends(get
         view["phone"] = decrypt_phone(user.phone_enc)
     contributions = []
     for p in db.scalars(select(Pair).where(Pair.created_by == user.id)):
-        contributions.append({"type": "pair", "id": str(p.id), "ses": p.ses.current_text, "fra": p.fra.current_text, "status": p.status, "created_at": iso(p.created_at)})
+        contributions.append(
+            {
+                "type": "pair",
+                "id": str(p.id),
+                "ses": p.ses.current_text,
+                "fra": p.fra.current_text,
+                "status": p.status,
+                "created_at": iso(p.created_at),
+            }
+        )
     for s in db.scalars(select(Sentence).where(Sentence.created_by == user.id, Sentence.in_pair.is_(False))):
-        contributions.append({"type": "mono", "id": str(s.id), "ses": s.current_text, "status": s.status, "created_at": iso(s.created_at)})
+        contributions.append(
+            {
+                "type": "mono",
+                "id": str(s.id),
+                "ses": s.current_text,
+                "status": s.status,
+                "created_at": iso(s.created_at),
+            }
+        )
     reviews = [
-        {"id": str(r.id), "target_type": r.target_type, "decision": r.decision, "reason": r.reason, "created_at": iso(r.created_at)}
+        {
+            "id": str(r.id),
+            "target_type": r.target_type,
+            "decision": r.decision,
+            "reason": r.reason,
+            "created_at": iso(r.created_at),
+        }
         for r in db.scalars(select(Review).where(Review.reviewer_id == user.id))
     ]
-    return {"profile": view, "consents": list_consents(user, db), "contributions": contributions, "reviews": reviews, "exported_at": iso(utcnow())}
+    return {
+        "profile": view,
+        "consents": list_consents(user, db),
+        "contributions": contributions,
+        "reviews": reviews,
+        "exported_at": iso(utcnow()),
+    }
 
 
 @router.post("/me/devices")
@@ -213,15 +259,32 @@ def my_badges(user: User = Depends(current_user), db: Session = Depends(get_db))
 def contribution_view(item, kind: str) -> dict:
     if kind == "pair":
         return {
-            "id": str(item.id), "type": "pair", "kind": item.source_kind, "origin_lang": item.origin_lang,
-            "ses": item.ses.current_text, "fra": item.fra.current_text, "domain": item.domain,
-            "status": item.status, "reason": item.reject_reason, "created_at": iso(item.created_at),
-            "validated_at": iso(item.validated_at), "revision": item.revision,
+            "id": str(item.id),
+            "type": "pair",
+            "kind": item.source_kind,
+            "origin_lang": item.origin_lang,
+            "ses": item.ses.current_text,
+            "fra": item.fra.current_text,
+            "domain": item.domain,
+            "status": item.status,
+            "reason": item.reject_reason,
+            "created_at": iso(item.created_at),
+            "validated_at": iso(item.validated_at),
+            "revision": item.revision,
         }
     return {
-        "id": str(item.id), "type": "mono", "kind": item.source_kind, "origin_lang": "ses", "ses": item.current_text,
-        "fra": None, "domain": item.domain, "status": item.status, "reason": item.reject_reason,
-        "created_at": iso(item.created_at), "validated_at": iso(item.validated_at), "revision": item.revision,
+        "id": str(item.id),
+        "type": "mono",
+        "kind": item.source_kind,
+        "origin_lang": "ses",
+        "ses": item.current_text,
+        "fra": None,
+        "domain": item.domain,
+        "status": item.status,
+        "reason": item.reject_reason,
+        "created_at": iso(item.created_at),
+        "validated_at": iso(item.validated_at),
+        "revision": item.revision,
     }
 
 
@@ -264,13 +327,26 @@ def _cursor_date(cursor: str):
     try:
         return datetime.fromisoformat(cursor.replace("Z", "+00:00")).replace(tzinfo=None)
     except ValueError:
-        raise ApiError(422, "invalid_cursor")
+        raise ApiError(422, "invalid_cursor") from None
 
 
 @router.get("/me/notifications")
 def my_notifications(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(select(Notification).where(Notification.user_id == user.id).order_by(Notification.created_at.desc()).limit(100))
-    items = [{"id": str(n.id), "kind": n.kind, "title": n.title, "body": n.body, "data": n.data, "read": n.read_at is not None, "created_at": iso(n.created_at)} for n in rows]
+    rows = db.scalars(
+        select(Notification).where(Notification.user_id == user.id).order_by(Notification.created_at.desc()).limit(100)
+    )
+    items = [
+        {
+            "id": str(n.id),
+            "kind": n.kind,
+            "title": n.title,
+            "body": n.body,
+            "data": n.data,
+            "read": n.read_at is not None,
+            "created_at": iso(n.created_at),
+        }
+        for n in rows
+    ]
     return {"items": items, "unread": sum(1 for i in items if not i["read"])}
 
 
@@ -291,7 +367,11 @@ def download_link(kind: str = Query(..., pattern="^(attestation|export)$"), user
 
     from ..config import get_settings
 
-    token = pyjwt.encode({"sub": str(user.id), "kind": kind, "typ": "download", "exp": int(time.time()) + 120}, get_settings().jwt_secret, algorithm="HS256")
+    token = pyjwt.encode(
+        {"sub": str(user.id), "kind": kind, "typ": "download", "exp": int(time.time()) + 120},
+        get_settings().jwt_secret,
+        algorithm="HS256",
+    )
     return {"url": f"/api/v1/downloads/{kind}?t={token}", "expires_in": 120}
 
 
@@ -304,7 +384,7 @@ def download(kind: str, t: str, db: Session = Depends(get_db)):
     try:
         payload = pyjwt.decode(t, get_settings().jwt_secret, algorithms=["HS256"])
     except pyjwt.PyJWTError:
-        raise ApiError(401, "invalid_link", "Lien expiré.")
+        raise ApiError(401, "invalid_link", "Lien expiré.") from None
     if payload.get("typ") != "download" or payload.get("kind") != kind:
         raise ApiError(401, "invalid_link")
     user = db.get(User, uuid.UUID(payload["sub"]))
@@ -312,11 +392,19 @@ def download(kind: str, t: str, db: Session = Depends(get_db)):
         raise ApiError(404, "not_found")
     if kind == "attestation":
         pdf = attestation.build(user, gamification.user_stats(db, user))
-        return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="attestation-{user.pseudonym}.pdf"'})
+        return Response(
+            pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="attestation-{user.pseudonym}.pdf"'},
+        )
     import json
 
     data = json.dumps(export_my_data(user, db), ensure_ascii=False, indent=2).encode()
-    return Response(data, media_type="application/json", headers={"Content-Disposition": f'attachment; filename="mes-donnees-{user.pseudonym}.json"'})
+    return Response(
+        data,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="mes-donnees-{user.pseudonym}.json"'},
+    )
 
 
 @router.post("/support")
@@ -335,15 +423,23 @@ def support(body: dict, user: User = Depends(current_user), db: Session = Depend
 @router.get("/me/attestation.pdf")
 def my_attestation(user: User = Depends(active_user), db: Session = Depends(get_db)):
     pdf = attestation.build(user, gamification.user_stats(db, user))
-    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="attestation-{user.pseudonym}.pdf"'})
+    return Response(
+        pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="attestation-{user.pseudonym}.pdf"'},
+    )
 
 
 @router.get("/me/campaigns")
 def my_campaigns(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return [{"campaign_id": str(m.campaign_id), "group_name": m.group_name} for m in db.scalars(select(CampaignMember).where(CampaignMember.user_id == user.id))]
+    return [
+        {"campaign_id": str(m.campaign_id), "group_name": m.group_name}
+        for m in db.scalars(select(CampaignMember).where(CampaignMember.user_id == user.id))
+    ]
 
 
 # --- Didacticiel : test d'entrée (F-INS-07) ---------------------------------------------
+
 
 @router.get("/tasks/entry-test")
 def get_entry_test(user: User = Depends(active_user), db: Session = Depends(get_db)):
@@ -374,16 +470,23 @@ def submit_entry_test(body: EntryTestIn, user: User = Depends(active_user), db: 
     user.entry_test_done = True
     db.commit()
     threshold = settings_store.get(db, "entry_test_pass_score")
-    return {"total": total, "passed": passed, "score": round(passed / total, 3) if total else None, "success": (passed / total >= threshold) if total else True, "results": results}
+    return {
+        "total": total,
+        "passed": passed,
+        "score": round(passed / total, 3) if total else None,
+        "success": (passed / total >= threshold) if total else True,
+        "results": results,
+    }
 
 
 @router.post("/me/entry-test/skip")
 def skip_entry_test(user: User = Depends(active_user), db: Session = Depends(get_db)):
     """S'il n'y a encore aucune phrase de contrôle configurée, le didacticiel peut être terminé sans test."""
-    has_items = db.scalar(select(ControlItem.id).where(ControlItem.entry_test.is_(True), ControlItem.active.is_(True)).limit(1))
+    has_items = db.scalar(
+        select(ControlItem.id).where(ControlItem.entry_test.is_(True), ControlItem.active.is_(True)).limit(1)
+    )
     if has_items:
         raise ApiError(409, "entry_test_required")
     user.entry_test_done = True
     db.commit()
     return user_view(db, user)
-

@@ -193,6 +193,7 @@ class SplitIn(BaseModel):
 
 # --- Back-office --------------------------------------------------------------------------
 
+
 class UserAdminIn(BaseModel):
     roles: list[Literal["contributor", "validator", "linguist", "moderator", "admin"]] | None = None
     status: Literal["active", "suspended"] | None = None

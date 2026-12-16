@@ -268,7 +268,9 @@ class Pair(Base):
     id: Mapped[uuid.UUID] = pk()
     ses_sentence_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sentence.id"), index=True)
     fra_sentence_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sentence.id"), index=True)
-    source_sentence_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("source_sentence.id"), nullable=True, index=True)
+    source_sentence_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("source_sentence.id"), nullable=True, index=True
+    )
     origin_lang: Mapped[str] = mapped_column(String(3))
     domain: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
     status: Mapped[str] = mapped_column(String(20), default="submitted", index=True)
@@ -432,7 +434,9 @@ class ModerationFlag(Base):
 
     __tablename__ = "moderation_flag"
     id: Mapped[uuid.UUID] = pk()
-    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=True, index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("user.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     kind: Mapped[str] = mapped_column(String(30))  # fast_typing|burst|multi_account|mt_suspected
     detail: Mapped[dict] = mapped_column(JSONType, default=dict)
     status: Mapped[str] = mapped_column(String(20), default="open")

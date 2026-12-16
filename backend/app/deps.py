@@ -26,9 +26,9 @@ def _load(request: Request, db: Session, scope: str | None = None) -> User:
     try:
         payload = decode_access_token(_token(request))
     except jwt.ExpiredSignatureError:
-        raise ApiError(401, "token_expired", "Jeton expiré.")
+        raise ApiError(401, "token_expired", "Jeton expiré.") from None
     except jwt.PyJWTError:
-        raise ApiError(401, "invalid_token", "Jeton invalide.")
+        raise ApiError(401, "invalid_token", "Jeton invalide.") from None
     if scope and payload.get("scope") != scope:
         raise ApiError(403, "wrong_scope", "Jeton non valable pour cette interface.")
     user = db.get(User, uuid.UUID(payload["sub"]))

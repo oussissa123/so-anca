@@ -46,7 +46,10 @@ def test_submit_translation_creates_pair_with_versions(make_user, db):
     a = make_user()
     task = a.get("/tasks/translate").json()["tasks"][0]
     cid = str(uuid7())
-    r = a.post("/contributions/translations", {"id": cid, "task_id": task["task_id"], "text": "ay  ga koy ’habu’", "typing_ms": 12000})
+    r = a.post(
+        "/contributions/translations",
+        {"id": cid, "task_id": task["task_id"], "text": "ay  ga koy ’habu’", "typing_ms": 12000},
+    )
     assert r.status_code == 200 and r.json()["status"] == "accepted"
     pair = db.get(Pair, uuid.UUID(cid))
     assert pair.status == "in_review" and pair.origin_lang == "fra"
@@ -81,8 +84,16 @@ def test_duplicate_blocking(make_user):
     a = make_user()
     tasks = a.get("/tasks/translate").json()["tasks"]
     text = ses_text(1)
-    assert a.post("/contributions/translations", {"id": str(uuid7()), "task_id": tasks[0]["task_id"], "text": text}).json()["status"] == "accepted"
-    r = a.post("/contributions/translations", {"id": str(uuid7()), "task_id": tasks[1]["task_id"], "text": text.lower().rstrip(".")})
+    assert (
+        a.post(
+            "/contributions/translations", {"id": str(uuid7()), "task_id": tasks[0]["task_id"], "text": text}
+        ).json()["status"]
+        == "accepted"
+    )
+    r = a.post(
+        "/contributions/translations",
+        {"id": str(uuid7()), "task_id": tasks[1]["task_id"], "text": text.lower().rstrip(".")},
+    )
     assert r.json() | {} and r.json()["reason"] == "duplicate"
 
 
@@ -91,7 +102,10 @@ def test_flags_ratio_pii_mt_rhythm(make_user, db):
     a = make_user()
     task = a.get("/tasks/translate").json()["tasks"][0]
     cid = str(uuid7())
-    a.post("/contributions/translations", {"id": cid, "task_id": task["task_id"], "text": "ay ga koy habu ni boro kaa", "typing_ms": 800})
+    a.post(
+        "/contributions/translations",
+        {"id": cid, "task_id": task["task_id"], "text": "ay ga koy habu ni boro kaa", "typing_ms": 800},
+    )
     pair = db.get(Pair, uuid.UUID(cid))
     assert "mt_suspected" in pair.flags
     kinds = {f.kind for f in db.query(ModerationFlag)}
@@ -111,7 +125,10 @@ def test_control_task_scored_silently(make_user, db):
     assert len(control_tasks) == 1
     # le format est identique à une tâche normale
     assert set(control_tasks[0]) == set(tasks[-1])
-    r = a.post("/contributions/translations", {"id": str(uuid7()), "task_id": control_tasks[0]["task_id"], "text": "Ay ga koy habu."})
+    r = a.post(
+        "/contributions/translations",
+        {"id": str(uuid7()), "task_id": control_tasks[0]["task_id"], "text": "Ay ga koy habu."},
+    )
     assert r.json()["status"] == "accepted"
     res = db.query(ControlResult).one()
     assert res.passed and res.score == 1.0
@@ -145,8 +162,17 @@ def test_free_text_submission(make_user, db):
     a = make_user()
     doc_id = str(uuid7())
     payload = {
-        "id": doc_id, "title": "Le lièvre", "genre": "conte", "domain": "vie_quotidienne", "authorship": "oral_tradition", "copy_ack": True,
-        "sentences": [{"ses": ses_text(10), "fra": "Le lièvre est parti au marché."}, {"ses": ses_text(11)}, {"ses": "Je veux aller au marché avec mon frère"}],
+        "id": doc_id,
+        "title": "Le lièvre",
+        "genre": "conte",
+        "domain": "vie_quotidienne",
+        "authorship": "oral_tradition",
+        "copy_ack": True,
+        "sentences": [
+            {"ses": ses_text(10), "fra": "Le lièvre est parti au marché."},
+            {"ses": ses_text(11)},
+            {"ses": "Je veux aller au marché avec mon frère"},
+        ],
         "typing_ms": 60000,
     }
     r = a.post("/contributions/texts", payload)
@@ -170,8 +196,16 @@ def test_daily_cap(make_user, db):
     a = make_user()
     tasks = a.get("/tasks/translate").json()["tasks"]
     for i in range(2):
-        assert a.post("/contributions/translations", {"id": str(uuid7()), "task_id": tasks[i]["task_id"], "text": ses_text(100 + i)}).status_code == 200
-    r = a.post("/contributions/translations", {"id": str(uuid7()), "task_id": tasks[2]["task_id"], "text": ses_text(200)})
+        assert (
+            a.post(
+                "/contributions/translations",
+                {"id": str(uuid7()), "task_id": tasks[i]["task_id"], "text": ses_text(100 + i)},
+            ).status_code
+            == 200
+        )
+    r = a.post(
+        "/contributions/translations", {"id": str(uuid7()), "task_id": tasks[2]["task_id"], "text": ses_text(200)}
+    )
     assert r.status_code == 429 and r.json()["code"] == "daily_cap"
 
 
@@ -180,7 +214,10 @@ def test_ses_to_fra_direction_from_validated_mono(make_user, db):
 
     a = make_user()
     sid = str(uuid7())
-    a.post("/contributions/texts", {"id": str(uuid7()), "genre": "proverbe", "copy_ack": True, "sentences": [{"id": sid, "ses": ses_text(5)}]})
+    a.post(
+        "/contributions/texts",
+        {"id": str(uuid7()), "genre": "proverbe", "copy_ack": True, "sentences": [{"id": sid, "ses": ses_text(5)}]},
+    )
     s = db.get(Sentence, uuid.UUID(sid))
     workflow.set_status(s, "in_review")
     # deux validateurs valident la phrase monolingue
@@ -200,7 +237,10 @@ def test_ses_to_fra_direction_from_validated_mono(make_user, db):
     b = make_user()
     tasks = b.get("/tasks/translate?dir=ses-fra").json()["tasks"]
     assert len(tasks) == 1
-    r = b.post("/contributions/translations", {"id": str(uuid7()), "task_id": tasks[0]["task_id"], "text": "Une traduction française correcte."})
+    r = b.post(
+        "/contributions/translations",
+        {"id": str(uuid7()), "task_id": tasks[0]["task_id"], "text": "Une traduction française correcte."},
+    )
     assert r.json()["status"] == "accepted"
     assert db.query(Pair).filter_by(origin_lang="ses").count() == 1
 

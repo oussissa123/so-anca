@@ -16,7 +16,19 @@ def test_offline_sync_ten_translations_no_duplicates(make_user, db):
     add_sources(10)
     a = make_user()
     tasks = a.get("/tasks/translate?n=10").json()["tasks"]
-    items = [{"id": str(uuid7()), "type": "translation", "payload": {"task_id": t["task_id"], "text": ses_text(i), "typing_ms": 9000, "created_at": "2026-12-01T10:00:00Z"}} for i, t in enumerate(tasks)]
+    items = [
+        {
+            "id": str(uuid7()),
+            "type": "translation",
+            "payload": {
+                "task_id": t["task_id"],
+                "text": ses_text(i),
+                "typing_ms": 9000,
+                "created_at": "2026-12-01T10:00:00Z",
+            },
+        }
+        for i, t in enumerate(tasks)
+    ]
     r = a.post("/sync", {"items": items})
     assert r.status_code == 200
     assert [x["status"] for x in r.json()["results"]] == ["accepted"] * 10
@@ -35,7 +47,11 @@ def test_sync_mixed_items_and_conflicts(make_user, db):
         {"id": str(uuid7()), "type": "translation", "payload": {"task_id": tasks[0]["task_id"], "text": ses_text(1)}},
         {"id": str(uuid7()), "type": "translation", "payload": {"task_id": tasks[1]["task_id"], "text": ""}},
         {"id": str(uuid7()), "type": "skip", "payload": {"task_id": tasks[2]["task_id"]}},
-        {"id": str(uuid7()), "type": "text", "payload": {"genre": "proverbe", "copy_ack": True, "sentences": [{"ses": ses_text(2)}]}},
+        {
+            "id": str(uuid7()),
+            "type": "text",
+            "payload": {"genre": "proverbe", "copy_ack": True, "sentences": [{"ses": ses_text(2)}]},
+        },
         {"id": str(uuid7()), "type": "translation", "payload": {"task_id": str(uuid.uuid4()), "text": ses_text(3)}},
     ]
     res = author.post("/sync", {"items": items}).json()["results"]
@@ -43,7 +59,15 @@ def test_sync_mixed_items_and_conflicts(make_user, db):
     assert res[1]["reason"] == "empty"
     # avis hors-ligne
     t = v.get("/tasks/review").json()["tasks"]
-    res = v.post("/sync", {"items": [{"id": str(uuid7()), "type": "review", "payload": {"task_id": x["task_id"], "decision": "validate"}} for x in t]}).json()["results"]
+    res = v.post(
+        "/sync",
+        {
+            "items": [
+                {"id": str(uuid7()), "type": "review", "payload": {"task_id": x["task_id"], "decision": "validate"}}
+                for x in t
+            ]
+        },
+    ).json()["results"]
     assert all(r["status"] == "accepted" for r in res)
 
 
@@ -59,7 +83,18 @@ def test_expired_assignment_still_accepted(make_user, db):
     asg = db.get(Assignment, uuid.UUID(task["task_id"]))
     asg.expires_at = utcnow() - timedelta(days=1)
     db.commit()
-    r = a.post("/sync", {"items": [{"id": str(uuid7()), "type": "translation", "payload": {"task_id": task["task_id"], "text": ses_text(9)}}]}).json()["results"][0]
+    r = a.post(
+        "/sync",
+        {
+            "items": [
+                {
+                    "id": str(uuid7()),
+                    "type": "translation",
+                    "payload": {"task_id": task["task_id"], "text": ses_text(9)},
+                }
+            ]
+        },
+    ).json()["results"][0]
     assert r["status"] == "accepted" and r.get("conflict") is True
 
 
@@ -106,7 +141,9 @@ def test_leaderboard_and_streak(make_user):
 
 def test_campaign_join_progress_goal(make_user, make_staff, db):
     mod = make_staff("moderator")
-    c = mod.post("/admin/campaigns", {"name": "Radio test", "goal_count": 1, "partner": "Radio", "referral_code": "RAD1"}).json()
+    c = mod.post(
+        "/admin/campaigns", {"name": "Radio test", "goal_count": 1, "partner": "Radio", "referral_code": "RAD1"}
+    ).json()
     author = make_user()
     r = author.post("/campaigns/join", {"code": "rad1", "group_name": "Antenne Gao"})
     assert r.status_code == 200 and r.json()["joined"] is True
@@ -135,11 +172,24 @@ def test_import_preview_run_cancel(make_staff, db):
     p = r.json()
     assert p["total"] == 4 and p["valid"] == 2 and {e["line"] for e in p["errors"]} == {3, 4}
     # provenance obligatoire
-    r = admin.post("/admin/imports", data={"kind": "parallel", "source": "", "rights_holder": "x", "agreement_ref": "x", "license": "CC-BY-4.0"},
-                   files={"file": ("p.csv", csv_data), "agreement_file": ("accord.pdf", b"%PDF")})
+    r = admin.post(
+        "/admin/imports",
+        data={"kind": "parallel", "source": "", "rights_holder": "x", "agreement_ref": "x", "license": "CC-BY-4.0"},
+        files={"file": ("p.csv", csv_data), "agreement_file": ("accord.pdf", b"%PDF")},
+    )
     assert r.status_code == 422
-    r = admin.post("/admin/imports", data={"kind": "parallel", "source": "Radio X", "rights_holder": "Radio X", "agreement_ref": "ACC-1", "license": "CC-BY-4.0", "circuit": "validated"},
-                   files={"file": ("p.csv", csv_data), "agreement_file": ("accord.pdf", b"%PDF-1.4")})
+    r = admin.post(
+        "/admin/imports",
+        data={
+            "kind": "parallel",
+            "source": "Radio X",
+            "rights_holder": "Radio X",
+            "agreement_ref": "ACC-1",
+            "license": "CC-BY-4.0",
+            "circuit": "validated",
+        },
+        files={"file": ("p.csv", csv_data), "agreement_file": ("accord.pdf", b"%PDF-1.4")},
+    )
     assert r.status_code == 200, r.text
     b = r.json()
     assert b["status"] == "done" and b["imported_count"] == 2 and b["error_count"] == 2
@@ -153,16 +203,40 @@ def test_import_preview_run_cancel(make_staff, db):
 def test_import_sources_txt(make_staff, db):
     admin = make_staff("admin")
     txt = "Le soleil se lève.\nLa pluie tombe.\nLe soleil se lève.\n"
-    r = admin.post("/admin/imports", data={"kind": "source_fra", "source": "Corpus libre", "rights_holder": "Domaine public", "agreement_ref": "n/a", "license": "CC0", "domain": "actualite"},
-                   files={"file": ("s.txt", txt), "agreement_file": ("a.txt", b"accord")})
+    r = admin.post(
+        "/admin/imports",
+        data={
+            "kind": "source_fra",
+            "source": "Corpus libre",
+            "rights_holder": "Domaine public",
+            "agreement_ref": "n/a",
+            "license": "CC0",
+            "domain": "actualite",
+        },
+        files={"file": ("s.txt", txt), "agreement_file": ("a.txt", b"accord")},
+    )
     assert r.json()["imported_count"] == 2
     assert db.query(SourceSentence).filter_by(origin="import", domain="actualite").count() == 2
 
 
 def test_import_rejected_after_export(make_staff, db):
     admin = make_staff("admin")
-    data = {"kind": "mono_ses", "source": "s", "rights_holder": "r", "agreement_ref": "a", "license": "CC-BY-4.0", "circuit": "validated"}
-    b = admin.post("/admin/imports", data=data, files={"file": ("m.jsonl", '{"ses": "Ay ga koy habu"}\n{"ses": "Ni ga kaa hõ"}\n'), "agreement_file": ("a.pdf", b"x")}).json()
+    data = {
+        "kind": "mono_ses",
+        "source": "s",
+        "rights_holder": "r",
+        "agreement_ref": "a",
+        "license": "CC-BY-4.0",
+        "circuit": "validated",
+    }
+    b = admin.post(
+        "/admin/imports",
+        data=data,
+        files={
+            "file": ("m.jsonl", '{"ses": "Ay ga koy habu"}\n{"ses": "Ni ga kaa hõ"}\n'),
+            "agreement_file": ("a.pdf", b"x"),
+        },
+    ).json()
     assert b["imported_count"] == 2
     admin.post("/admin/exports", {})
     assert admin.post(f"/admin/imports/{b['id']}/cancel").status_code == 409
@@ -178,7 +252,10 @@ def test_export_jsonl_manifest(make_user, make_staff, db):
     review(v2)
     # une phrase monolingue validée réservée au jeu de test (EX-04)
     sid = str(uuid7())
-    author.post("/contributions/texts", {"id": str(uuid7()), "genre": "proverbe", "copy_ack": True, "sentences": [{"id": sid, "ses": ses_text(77)}]})
+    author.post(
+        "/contributions/texts",
+        {"id": str(uuid7()), "genre": "proverbe", "copy_ack": True, "sentences": [{"id": sid, "ses": ses_text(77)}]},
+    )
     review(v1)
     review(v2)
     s = db.get(Sentence, uuid.UUID(sid))
@@ -194,7 +271,24 @@ def test_export_jsonl_manifest(make_user, make_staff, db):
     z = zipfile.ZipFile(io.BytesIO(admin.get(f"/admin/exports/{e['id']}/download").content))
     assert set(z.namelist()) == {"corpus.jsonl", "manifest.json", "CHANGELOG.md", "CREDITS.md"}
     rec = json.loads(z.read("corpus.jsonl").decode().splitlines()[0])
-    for key in ("id", "type", "ses", "fra", "ses_original", "origin_lang", "variety", "region", "domain", "source", "document_id", "contributor", "validators", "quality", "created_at", "validated_at"):
+    for key in (
+        "id",
+        "type",
+        "ses",
+        "fra",
+        "ses_original",
+        "origin_lang",
+        "variety",
+        "region",
+        "domain",
+        "source",
+        "document_id",
+        "contributor",
+        "validators",
+        "quality",
+        "created_at",
+        "validated_at",
+    ):
         assert key in rec
     assert rec["type"] == "pair" and rec["variety"] == "ses-gao" and rec["contributor"].startswith("c_")
     pseudo = author.get("/me").json()["pseudonym"]
@@ -236,11 +330,16 @@ def test_admin_users_sources_controls_glossary_settings(make_user, make_staff, d
     assert "stats" in detail and detail["phone_masked"]
     r = admin.patch(f"/admin/users/{u.user_id}", {"roles": ["validator"]})
     assert "validator" in r.json()["roles"] and "contributor" in r.json()["roles"]
-    src = admin.post("/admin/sources", {"lang": "fra", "text": "Bonjour à tous.", "domain": "vie_quotidienne", "priority": 5}).json()
+    src = admin.post(
+        "/admin/sources", {"lang": "fra", "text": "Bonjour à tous.", "domain": "vie_quotidienne", "priority": 5}
+    ).json()
     admin.patch(f"/admin/sources/{src['id']}", {"active": False})
     assert admin.post("/admin/sources/bulk", {"ids": [src["id"]], "active": True}).json()["updated"] == 1
     assert admin.get("/admin/sources?q=bonjour").json()["items"][0]["priority"] == 5
-    c = admin.post("/admin/controls", {"kind": "translate", "source_text": "Je mange.", "expected_answers": ["ay ga ɲaa"], "entry_test": True}).json()
+    c = admin.post(
+        "/admin/controls",
+        {"kind": "translate", "source_text": "Je mange.", "expected_answers": ["ay ga ɲaa"], "entry_test": True},
+    ).json()
     assert c["entry_test"] is True
     assert admin.post("/admin/controls", {"kind": "review", "source_text": "x y"}).status_code == 422
     g = admin.post("/admin/glossary", {"ses_term": "habu", "fra_term": "marché"}).json()
@@ -250,14 +349,19 @@ def test_admin_users_sources_controls_glossary_settings(make_user, make_staff, d
     assert r.json()["values"]["control_rate"] == 0.1
     assert admin.put("/admin/settings", {"values": {"inconnu": 1}}).status_code == 422
     assert admin.get("/admin/audit-log").json()["items"][0]["action"] == "settings.update"
-    staff = admin.post("/admin/staff", {"pseudonym": "ling2", "password": "mot-de-passe-long", "roles": ["linguist"]}).json()
+    staff = admin.post(
+        "/admin/staff", {"pseudonym": "ling2", "password": "mot-de-passe-long", "roles": ["linguist"]}
+    ).json()
     assert staff["totp_uri"].startswith("otpauth://")
     assert db.query(User).filter_by(pseudonym="ling2").one().totp_secret
 
 
 def test_legal_new_version_requires_reconsent(make_user, make_staff):
     u = make_user()
-    u.post("/me/consents", {"consents": [{"doc_type": t, "doc_version": "1.0", "lang": "fr"} for t in ("terms", "license", "privacy")]})
+    u.post(
+        "/me/consents",
+        {"consents": [{"doc_type": t, "doc_version": "1.0", "lang": "fr"} for t in ("terms", "license", "privacy")]},
+    )
     assert u.get("/me").json()["consent_ok"] is True
     admin = make_staff("admin")
     admin.post("/admin/legal", {"doc_type": "terms", "version": "1.1", "lang": "fr", "title": "CGU", "body": "nouveau"})
@@ -270,11 +374,21 @@ def test_reports_and_flags_moderation(make_user, make_staff, db):
     u = make_user()
     task = u.get("/tasks/translate").json()["tasks"][0]
     u.post("/reports", {"task_id": task["task_id"], "reason": "erroneous"})
-    u.post("/contributions/translations", {"id": str(uuid7()), "text": ses_text(4), "source_sentence_id": str(db.query(SourceSentence).first().id), "typing_ms": 100})
+    u.post(
+        "/contributions/translations",
+        {
+            "id": str(uuid7()),
+            "text": ses_text(4),
+            "source_sentence_id": str(db.query(SourceSentence).first().id),
+            "typing_ms": 100,
+        },
+    )
     mod = make_staff("moderator")
     reps = mod.get("/admin/reports").json()
     assert reps[0]["reason"] == "erroneous" and reps[0]["text"]
-    assert mod.post(f"/admin/reports/{reps[0]['id']}/resolve", {"status": "resolved", "deactivate_source": True}).json()["ok"]
+    assert mod.post(
+        f"/admin/reports/{reps[0]['id']}/resolve", {"status": "resolved", "deactivate_source": True}
+    ).json()["ok"]
     flags = mod.get("/admin/flags").json()
     assert flags[0]["kind"] == "fast_typing"
     mod.post(f"/admin/flags/{flags[0]['id']}/resolve", {"status": "resolved", "suspend_user": True})

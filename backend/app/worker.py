@@ -16,7 +16,10 @@ celery_app.conf.update(
     timezone="UTC",
     beat_schedule={
         "expire-assignments": {"task": "gsf.expire_assignments", "schedule": crontab(minute=0)},
-        "weekly-audit-sample": {"task": "gsf.weekly_audit_sample", "schedule": crontab(hour=2, minute=0, day_of_week=1)},
+        "weekly-audit-sample": {
+            "task": "gsf.weekly_audit_sample",
+            "schedule": crontab(hour=2, minute=0, day_of_week=1),
+        },
         "recompute-all": {"task": "gsf.recompute_all", "schedule": crontab(hour=3, minute=0)},
         "refresh-dashboard": {"task": "gsf.refresh_dashboard", "schedule": crontab(minute="*/15")},
     },

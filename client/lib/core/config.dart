@@ -3,7 +3,10 @@ import 'package:flutter/foundation.dart';
 /// Configuration de compilation : `--dart-define=API_BASE=https://collecte.exemple.org/api/v1`.
 class Env {
   static const _apiBase = String.fromEnvironment('API_BASE', defaultValue: '');
-  static const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
+  static const appVersion = String.fromEnvironment(
+    'APP_VERSION',
+    defaultValue: '1.0.0',
+  );
 
   static String get apiBase {
     var base = _apiBase;
@@ -29,7 +32,10 @@ class Env {
 }
 
 int compareVersions(String a, String b) {
-  List<int> parse(String v) => v.split('.').map((p) => int.tryParse(p.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0).toList();
+  List<int> parse(String v) => v
+      .split('.')
+      .map((p) => int.tryParse(p.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0)
+      .toList();
   final pa = parse(a), pb = parse(b);
   for (var i = 0; i < 3; i++) {
     final x = i < pa.length ? pa[i] : 0, y = i < pb.length ? pb[i] : 0;

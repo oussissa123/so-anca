@@ -33,7 +33,9 @@ def record_control(db: Session, user: User, item: ControlItem, answer: str, cont
         score, passed = score_review_control(item, answer)
     else:
         score, passed = score_control(item, answer)
-    res = ControlResult(user_id=user.id, control_item_id=item.id, answer=answer, score=score, passed=passed, context=context)
+    res = ControlResult(
+        user_id=user.id, control_item_id=item.id, answer=answer, score=score, passed=passed, context=context
+    )
     db.add(res)
     db.flush()
     return res
@@ -42,7 +44,12 @@ def record_control(db: Session, user: User, item: ControlItem, answer: str, cont
 def _evaluations(db: Session, user_id: uuid.UUID, window: int) -> tuple[list[float], list[float]]:
     """Retourne (contrôles, accords) parmi les `window` dernières évaluations, par date."""
     events: list[tuple] = []
-    for cr in db.scalars(select(ControlResult).where(ControlResult.user_id == user_id).order_by(ControlResult.created_at.desc()).limit(window)):
+    for cr in db.scalars(
+        select(ControlResult)
+        .where(ControlResult.user_id == user_id)
+        .order_by(ControlResult.created_at.desc())
+        .limit(window)
+    ):
         events.append((cr.created_at, "control", 1.0 if cr.passed else 0.0, 1))
     # Décisions finales sur ses propres contributions
     for model in (Pair, Sentence):
@@ -57,7 +64,10 @@ def _evaluations(db: Session, user_id: uuid.UUID, window: int) -> tuple[list[flo
                 events.append((t.decided_at, "agree", 0.0, weight))
     # Accord des avis donnés avec la décision finale
     reviews = db.scalars(
-        select(Review).where(Review.reviewer_id == user_id, Review.canceled.is_(False), Review.effective.in_(("validate", "reject"))).order_by(Review.created_at.desc()).limit(window)
+        select(Review)
+        .where(Review.reviewer_id == user_id, Review.canceled.is_(False), Review.effective.in_(("validate", "reject")))
+        .order_by(Review.created_at.desc())
+        .limit(window)
     )
     for r in reviews:
         t = db.get(Pair if r.target_type == "pair" else Sentence, r.target_id)
@@ -87,9 +97,13 @@ def compute(db: Session, user_id: uuid.UUID) -> float | None:
 
 
 def validated_count(db: Session, user_id: uuid.UUID) -> int:
-    pairs = db.scalar(select(func.count()).select_from(Pair).where(Pair.created_by == user_id, Pair.status.in_(VALIDATED_STATES)))
+    pairs = db.scalar(
+        select(func.count()).select_from(Pair).where(Pair.created_by == user_id, Pair.status.in_(VALIDATED_STATES))
+    )
     monos = db.scalar(
-        select(func.count()).select_from(Sentence).where(Sentence.created_by == user_id, Sentence.in_pair.is_(False), Sentence.status.in_(VALIDATED_STATES))
+        select(func.count())
+        .select_from(Sentence)
+        .where(Sentence.created_by == user_id, Sentence.in_pair.is_(False), Sentence.status.in_(VALIDATED_STATES))
     )
     return (pairs or 0) + (monos or 0)
 
@@ -112,7 +126,13 @@ def recompute(db: Session, user_id: uuid.UUID) -> float | None:
             roles.append("validator")
             user.roles = roles
             audit.log(db, None, "role.auto_grant", f"user:{user.id}", role="validator", score=score)
-            notifications.notify(db, user.id, "role", "Vous êtes validateur·rice !", "Merci pour la qualité de vos contributions : vous pouvez maintenant valider celles des autres.")
+            notifications.notify(
+                db,
+                user.id,
+                "role",
+                "Vous êtes validateur·rice !",
+                "Merci pour la qualité de vos contributions : vous pouvez maintenant valider celles des autres.",
+            )
             from . import gamification
 
             gamification.award(db, user.id, "validator")
@@ -120,7 +140,13 @@ def recompute(db: Session, user_id: uuid.UUID) -> float | None:
         roles.remove("validator")
         user.roles = roles
         audit.log(db, None, "role.auto_revoke", f"user:{user.id}", role="validator", score=score)
-        notifications.notify(db, user.id, "role", "Rôle validateur retiré", "Votre score de fiabilité est passé sous le seuil. Continuez à contribuer pour le retrouver.")
+        notifications.notify(
+            db,
+            user.id,
+            "role",
+            "Rôle validateur retiré",
+            "Votre score de fiabilité est passé sous le seuil. Continuez à contribuer pour le retrouver.",
+        )
 
     n_controls = db.scalar(select(func.count()).select_from(ControlResult).where(ControlResult.user_id == user_id)) or 0
     if user.status == "active" and score < cfg["suspend_score"] and n_controls >= cfg["suspend_min_controls"]:
@@ -134,10 +160,12 @@ def recompute(db: Session, user_id: uuid.UUID) -> float | None:
 
 
 def initial_score_from_entry_test(db: Session, user: User) -> float:
-    results = list(db.scalars(select(ControlResult).where(ControlResult.user_id == user.id, ControlResult.context == "entry")))
+    results = list(
+        db.scalars(select(ControlResult).where(ControlResult.user_id == user.id, ControlResult.context == "entry"))
+    )
     if not results:
         return user.reliability
     return round(sum(1 for r in results if r.passed) / len(results), 4)
 
 
-__all__ = ["score_control", "record_control", "recompute", "compute", "validated_count", "ST_AUTO_REJECTED"]
+__all__ = ["ST_AUTO_REJECTED", "compute", "recompute", "record_control", "score_control", "validated_count"]

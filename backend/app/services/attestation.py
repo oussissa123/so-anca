@@ -64,5 +64,9 @@ def build(user: User, stats: dict) -> bytes:
     pdf.ln(16)
     pdf.set_font("Helvetica", "I", 9)
     pdf.set_text_color(110, 110, 110)
-    pdf.multi_cell(0, 5, _latin("Document généré automatiquement. Aucune rémunération n'est associée à ces contributions bénévoles."))
+    pdf.multi_cell(
+        0,
+        5,
+        _latin("Document généré automatiquement. Aucune rémunération n'est associée à ces contributions bénévoles."),
+    )
     return bytes(pdf.output())

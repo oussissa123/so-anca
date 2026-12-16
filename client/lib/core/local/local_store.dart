@@ -1,5 +1,8 @@
 import '../api/models.dart';
-import 'store_stub.dart' if (dart.library.io) 'store_native.dart' if (dart.library.js_interop) 'store_web.dart' as impl;
+import 'store_stub.dart'
+    if (dart.library.io) 'store_native.dart'
+    if (dart.library.js_interop) 'store_web.dart'
+    as impl;
 
 /// Stockage local : file d'envoi (outbox), réserve de tâches hors-ligne, brouillons et cache.
 /// Mobile : SQLite chiffré (drift + SQLCipher). Web : stockage du navigateur (F-OFF-05).
@@ -21,7 +24,11 @@ abstract class LocalStore {
 
   // Réserve de tâches (§ 11.1)
   Future<void> addTasks(List<Task> tasks);
-  Future<List<Task>> openTasks(String kind, {String? direction, String? domain});
+  Future<List<Task>> openTasks(
+    String kind, {
+    String? direction,
+    String? domain,
+  });
   Future<int> openCount(String kind, {String? direction, String? domain});
   Future<void> closeTask(String taskId);
   Future<void> purgeExpired();

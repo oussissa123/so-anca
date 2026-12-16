@@ -24,7 +24,7 @@ def test_otp_flow_creates_user_with_encrypted_phone(client, db):
 def test_otp_wrong_code_and_attempt_limit(client):
     body = client.post("/api/v1/auth/otp/request", json={"phone": "+22371000001"}).json()
     wrong = "000000" if body["dev_code"] != "000000" else "111111"
-    for i in range(5):
+    for _ in range(5):
         r = client.post("/api/v1/auth/otp/verify", json={"challenge_id": body["challenge_id"], "code": wrong})
         assert r.status_code == 400
         assert r.headers["content-type"].startswith("application/problem+json")
@@ -70,7 +70,18 @@ def test_profile_and_pseudonym_uniqueness(make_user):
     assert r.status_code == 409
     r = b.patch("/me", {"pseudonym": "x"})
     assert r.status_code == 422
-    r = b.patch("/me", {"pseudonym": "nouveau_nom", "variety": "zarma", "region": "Niamey", "country": "Niger", "level_fra": 3, "level_ses": 4, "age_range": "25-34"})
+    r = b.patch(
+        "/me",
+        {
+            "pseudonym": "nouveau_nom",
+            "variety": "zarma",
+            "region": "Niamey",
+            "country": "Niger",
+            "level_fra": 3,
+            "level_ses": 4,
+            "age_range": "25-34",
+        },
+    )
     me = r.json()
     assert me["profile_done"] and me["pseudonym"] == "nouveau_nom" and me["phone_masked"].startswith("+223")
 
@@ -78,7 +89,10 @@ def test_profile_and_pseudonym_uniqueness(make_user):
 def test_consents_recorded_with_version(make_user, db):
     api = make_user()
     assert api.get("/me").json()["consent_ok"] is False
-    r = api.post("/me/consents", {"consents": [{"doc_type": t, "doc_version": "1.0", "lang": "fr"} for t in ("terms", "license", "privacy")]})
+    r = api.post(
+        "/me/consents",
+        {"consents": [{"doc_type": t, "doc_version": "1.0", "lang": "fr"} for t in ("terms", "license", "privacy")]},
+    )
     assert r.status_code == 200 and r.json()["consent_ok"] is True
     assert db.query(Consent).count() == 3
     r = api.post("/me/consents", {"consents": [{"doc_type": "terms", "doc_version": "0.9", "lang": "fr"}]})

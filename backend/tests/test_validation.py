@@ -13,7 +13,12 @@ def make_pair(author, n=1, seed=0):
     ids = []
     for i, t in enumerate(tasks[:n]):
         cid = str(uuid7())
-        assert author.post("/contributions/translations", {"id": cid, "task_id": t["task_id"], "text": ses_text(seed * 100 + i)}).json()["status"] == "accepted"
+        assert (
+            author.post(
+                "/contributions/translations", {"id": cid, "task_id": t["task_id"], "text": ses_text(seed * 100 + i)}
+            ).json()["status"]
+            == "accepted"
+        )
         ids.append(cid)
     return ids
 
@@ -88,7 +93,9 @@ def test_minor_correction_counts_as_validation(make_user, db):
     v1, v2 = make_user(validator=True), make_user(validator=True)
     t = v1.get("/tasks/review").json()["tasks"][0]
     edited = t["ses"][:-1] + ("x" if t["ses"][-1] != "x" else "y")
-    r = v1.post("/reviews", {"id": str(uuid7()), "task_id": t["task_id"], "decision": "correct", "edits": {"ses": edited}})
+    r = v1.post(
+        "/reviews", {"id": str(uuid7()), "task_id": t["task_id"], "decision": "correct", "edits": {"ses": edited}}
+    )
     assert r.json()["target_status"] == "in_review"
     pair = db.get(Pair, uuid.UUID(pid))
     db.refresh(pair)
@@ -104,7 +111,15 @@ def test_substantial_correction_creates_new_version(make_user, db):
     review(v1, "validate")
     t = v2.get("/tasks/review").json()["tasks"][0]
     assert t["editable"] == ["ses"]  # seule la traduction est modifiable
-    r = v2.post("/reviews", {"id": str(uuid7()), "task_id": t["task_id"], "decision": "correct", "edits": {"ses": "Tondi wayna kuuru goy bon."}})
+    r = v2.post(
+        "/reviews",
+        {
+            "id": str(uuid7()),
+            "task_id": t["task_id"],
+            "decision": "correct",
+            "edits": {"ses": "Tondi wayna kuuru goy bon."},
+        },
+    )
     assert r.json()["target_status"] == "in_review"
     pair = db.get(Pair, uuid.UUID(pid))
     db.refresh(pair)
@@ -164,14 +179,16 @@ def test_review_control_in_queue(make_user, db):
     tasks = v.get("/tasks/review").json()["tasks"]
     assert len(tasks) == 2
     for t in tasks:
-        v.post("/reviews", {"id": str(uuid7()), "task_id": t["task_id"], "decision": "reject", "reason": "french_in_ses"})
+        v.post(
+            "/reviews", {"id": str(uuid7()), "task_id": t["task_id"], "decision": "reject", "reason": "french_in_ses"}
+        )
     res = db.query(ControlResult).one()
     assert res.passed and res.context == "review"
 
 
 def test_audit_invalidation_recomputes(make_user, make_staff, db):
     author = make_user()
-    [pid] = make_pair(author)
+    [_pid] = make_pair(author)
     v1, v2 = make_user(validator=True), make_user(validator=True)
     review(v1)
     review(v2)
