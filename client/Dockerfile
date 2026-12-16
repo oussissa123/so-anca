@@ -14,6 +14,8 @@ RUN flutter config --no-analytics --enable-web && flutter precache --web
 ARG API_BASE=/api/v1
 WORKDIR /src
 COPY pubspec.yaml pubspec.lock l10n.yaml ./
+# pub get génère les traductions (flutter: generate: true) : il lui faut les fichiers .arb
+COPY lib/l10n/*.arb lib/l10n/
 RUN flutter pub get
 COPY . .
 RUN dart run build_runner build --delete-conflicting-outputs \
