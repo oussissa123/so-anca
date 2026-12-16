@@ -57,6 +57,35 @@ GSF_DATABASE_URL=postgresql+psycopg://… uv run pytest   # mêmes tests sur Pos
 cd client && flutter analyze && flutter test   # dont le test de chiffrement de la base locale
 ```
 
+## CI/CD (GitHub Actions)
+
+`.github/workflows/ci.yml`, déclenché sur push `main`/`develop`, pull request et à la demande :
+
+| Étage | Jobs | Contenu |
+|---|---|---|
+| 1 · Qualité | `qualite-backend`, `qualite-client`, `qualite-infra` | `ruff check` + `ruff format --check` · `dart format` + `flutter analyze` · hadolint + `docker compose config` |
+| 2 · Build | `build-images`, `build-apk` | images `ghcr.io/<dépôt>/api` et `/web` étiquetées par SHA (publiées hors PR) · APK + contrôle NF-02 (< 25 Mo) |
+| 3 · Tests unitaires | `tests-backend`, `tests-client` | pytest sur PostgreSQL 16 + `alembic check`, couverture ≥ 70 % · `flutter test` |
+| Recette (manuel) | `deploy-recette` | après succès du build, attend l'approbation de l'environnement `recette`, puis SSH par clé → `deploy/recette/deploy.sh` |
+
+Le déploiement copie `deploy/recette/docker-compose.yml`, le `Caddyfile` et un `.env` généré depuis les secrets dans
+`RECETTE_APP_DIR`, puis fait `docker compose pull && up -d` et vérifie `/api/v1/health`.
+
+Configuration de l'environnement GitHub **`recette`** (Settings → Environments) :
+
+- **Secrets** : `RECETTE_SSH_PRIVATE_KEY`, `RECETTE_SSH_KNOWN_HOSTS` (sortie de `ssh-keyscan -p <port> <hôte>`),
+  `POSTGRES_PASSWORD`, `GSF_JWT_SECRET`, `GSF_PHONE_PEPPER`, `GSF_PHONE_KEY_B64`, `GSF_EXPORT_SALT`,
+  `MINIO_ROOT_PASSWORD`, facultatifs `GSF_SMS_HTTP_TOKEN`, `GSF_SENTRY_DSN`.
+- **Variables** : `RECETTE_SSH_HOST`, `RECETTE_SSH_USER`, `RECETTE_SSH_PORT` (22), `RECETTE_APP_DIR` (`/opt/so-anca`),
+  `RECETTE_URL`, `RECETTE_SITE_ADDRESS`, `RECETTE_HTTP_PORT`, `RECETTE_HTTPS_PORT`, `GSF_ENV` (`staging`),
+  `GSF_OTP_DEBUG_RETURN_CODE`, `GSF_SMS_PROVIDER`, `MINIO_ROOT_USER`, facultatifs `GSF_SMS_HTTP_URL`,
+  `GSF_CORS_ORIGINS`, `GSF_BACKOFFICE_IP_ALLOWLIST` ; au niveau du dépôt, `RECETTE_API_BASE` (URL absolue de l'API
+  embarquée dans l'APK).
+- **Protection** : « Required reviewers » — c'est ce qui rend le déploiement manuel.
+
+Serveur : Docker + plugin Compose, la clé publique de la CI dans `~/.ssh/authorized_keys` de l'utilisateur de
+déploiement, celui-ci membre du groupe `docker` et propriétaire de `RECETTE_APP_DIR`.
+
 ## Correspondance avec la spécification
 
 | Exigences | Où |

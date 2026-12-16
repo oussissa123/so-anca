@@ -1,10 +1,148 @@
-name: CI
+# CI/CD — Gao senni firiji
+#   Étage 1 · Qualité      : lint + formatage (backend, client), validation des fichiers Compose
+#   Étage 2 · Build        : images Docker api/web (publiées sur GHCR), APK Android (contrôle NF-02)
+#   Étage 3 · Tests unit.  : pytest sur PostgreSQL 16 (couverture ≥ 70 %, NF-09), flutter test
+#   Déploiement recette    : MANUEL (approbation de l'environnement GitHub « recette »),
+#                            conditionné au succès du build, via SSH par clé publique
+name: CI/CD
+
 on:
-  push: {branches: [main, develop]}
+  push:
+    branches: [main, develop]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+  # Les images ne sont publiées que hors pull request
+  PUBLISH: ${{ github.event_name != 'pull_request' }}
 
 jobs:
-  backend:
+  # ───────────────────────────── Étage 1 : qualité ─────────────────────────────
+  qualite-backend:
+    name: "1 · Qualité backend"
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: backend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: {enable-cache: true, cache-dependency-glob: backend/uv.lock}
+      - run: uv sync --frozen
+      - name: Lint (ruff check)
+        run: uv run ruff check app tests --output-format github
+      - name: Formatage (ruff format)
+        run: uv run ruff format --check --diff app tests
+
+  qualite-client:
+    name: "1 · Qualité client"
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: client}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, cache: true}
+      - run: flutter pub get
+      - name: Formatage (dart format)
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyse statique (flutter analyze)
+        run: flutter analyze
+
+  qualite-infra:
+    name: "1 · Qualité infra"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint des Dockerfiles (hadolint)
+        uses: hadolint/hadolint-action@v3.1.0
+        with: {recursive: true, failure-threshold: error}
+      - name: Validation des fichiers Compose
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+          API_IMAGE=x WEB_IMAGE=x docker compose --env-file .env -f deploy/recette/docker-compose.yml config --quiet
+
+  # ───────────────────────────── Étage 2 : build ──────────────────────────────
+  build-images:
+    name: "2 · Build image ${{ matrix.image }}"
+    needs: [qualite-backend, qualite-client, qualite-infra]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {image: api, context: backend}
+          - {image: web, context: client}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Connexion à GHCR
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}
+          tags: |
+            type=sha,format=long,prefix=
+            type=ref,event=branch
+            type=ref,event=pr
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          build-args: API_BASE=/api/v1
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  build-apk:
+    name: "2 · Build APK Android"
+    needs: [qualite-client]
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: client}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, cache: true}
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter build web --release --target lib/main.dart
+      - run: >-
+          flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols
+          --dart-define=API_BASE=${{ vars.RECETTE_API_BASE || '/api/v1' }}
+      - name: NF-02 — APK < 25 Mo
+        run: |
+          for f in build/app/outputs/flutter-apk/*-release.apk; do
+            s=$(stat -c%s "$f"); echo "$f : $s octets"; test "$s" -lt 26214400
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ github.sha }}
+          path: client/build/app/outputs/flutter-apk/*-release.apk
+          retention-days: 14
+
+  # ────────────────────────── Étage 3 : tests unitaires ─────────────────────────
+  tests-backend:
+    name: "3 · TU backend (PostgreSQL)"
+    needs: [build-images]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -18,29 +156,138 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+        with: {enable-cache: true, cache-dependency-glob: backend/uv.lock}
       - run: uv sync --frozen
-      - run: uv run ruff check app tests --select F,E9
-      - run: uv run alembic upgrade head && uv run alembic check
-      - run: uv run pytest --cov --cov-fail-under=70
+      - name: Migrations à jour (alembic)
+        run: uv run alembic upgrade head && uv run alembic check
+      - name: Tests + couverture (NF-09 ≥ 70 %)
+        run: uv run pytest --cov --cov-report=term --cov-report=xml --cov-fail-under=70 --junitxml=junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapports-tests-backend
+          path: |
+            backend/coverage.xml
+            backend/junit.xml
 
-  client:
+  tests-client:
+    name: "3 · TU client (Flutter)"
+    needs: [build-apk]
     runs-on: ubuntu-latest
     defaults: {run: {working-directory: client}}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: {channel: stable}
+        with: {channel: stable, cache: true}
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
-      - run: flutter analyze
-      - run: flutter test
-      - run: flutter build web --release --target lib/main.dart
-      - run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols
-      - name: NF-02 — APK < 25 Mo
-        run: for f in build/app/outputs/flutter-apk/*-release.apk; do s=$(stat -c%s "$f"); echo "$f $s"; test $s -lt 26214400; done
+      - run: flutter test --coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rapports-tests-client
+          path: client/coverage/lcov.info
 
-  docker:
+  # ─────────────────────── Déploiement recette (manuel) ───────────────────────
+  # Conditionné au succès du build des images. Le caractère manuel est assuré par
+  # la règle de protection « Required reviewers » de l'environnement « recette » :
+  # le job attend une approbation dans l'onglet Actions avant de s'exécuter.
+  deploy-recette:
+    name: "Déploiement recette (manuel)"
+    needs: [build-images]
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
     runs-on: ubuntu-latest
+    environment:
+      name: recette
+      url: ${{ vars.RECETTE_URL }}
+    concurrency: {group: deploy-recette, cancel-in-progress: false}
+    permissions:
+      contents: read
+      packages: read
+    env:
+      SSH_TARGET: ${{ vars.RECETTE_SSH_USER }}@${{ vars.RECETTE_SSH_HOST }}
+      SSH_PORT: ${{ vars.RECETTE_SSH_PORT || '22' }}
+      APP_DIR: ${{ vars.RECETTE_APP_DIR || '/opt/so-anca' }}
     steps:
       - uses: actions/checkout@v4
-      - run: docker build backend
+
+      - name: Configuration SSH (clé publique, hôte vérifié)
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.RECETTE_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.RECETTE_SSH_KNOWN_HOSTS }}
+        run: |
+          test -n "$SSH_PRIVATE_KEY" || { echo "::error::secret RECETTE_SSH_PRIVATE_KEY manquant"; exit 1; }
+          test -n "$SSH_KNOWN_HOSTS" || { echo "::error::secret RECETTE_SSH_KNOWN_HOSTS manquant"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host recette
+            HostName ${{ vars.RECETTE_SSH_HOST }}
+            User ${{ vars.RECETTE_SSH_USER }}
+            Port $SSH_PORT
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            BatchMode yes
+          EOF
+          ssh recette 'echo "connexion OK : $(hostname)"; docker compose version'
+
+      - name: Génération du fichier .env de recette
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          GSF_JWT_SECRET: ${{ secrets.GSF_JWT_SECRET }}
+          GSF_PHONE_PEPPER: ${{ secrets.GSF_PHONE_PEPPER }}
+          GSF_PHONE_KEY_B64: ${{ secrets.GSF_PHONE_KEY_B64 }}
+          GSF_EXPORT_SALT: ${{ secrets.GSF_EXPORT_SALT }}
+          MINIO_ROOT_USER: ${{ vars.MINIO_ROOT_USER || 'gsfminio' }}
+          MINIO_ROOT_PASSWORD: ${{ secrets.MINIO_ROOT_PASSWORD }}
+          GSF_SMS_HTTP_TOKEN: ${{ secrets.GSF_SMS_HTTP_TOKEN }}
+          GSF_SENTRY_DSN: ${{ secrets.GSF_SENTRY_DSN }}
+        run: |
+          for v in POSTGRES_PASSWORD GSF_JWT_SECRET GSF_PHONE_PEPPER GSF_PHONE_KEY_B64 GSF_EXPORT_SALT MINIO_ROOT_PASSWORD; do
+            test -n "${!v}" || { echo "::error::secret $v manquant dans l'environnement recette"; exit 1; }
+          done
+          umask 077
+          cat > deploy.env <<EOF
+          API_IMAGE=${IMAGE_PREFIX}/api:${GITHUB_SHA}
+          WEB_IMAGE=${IMAGE_PREFIX}/web:${GITHUB_SHA}
+          GSF_ENV=${{ vars.GSF_ENV || 'staging' }}
+          POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+          GSF_JWT_SECRET=${GSF_JWT_SECRET}
+          GSF_PHONE_PEPPER=${GSF_PHONE_PEPPER}
+          GSF_PHONE_KEY_B64=${GSF_PHONE_KEY_B64}
+          GSF_EXPORT_SALT=${GSF_EXPORT_SALT}
+          GSF_OTP_DEBUG_RETURN_CODE=${{ vars.GSF_OTP_DEBUG_RETURN_CODE || 'true' }}
+          GSF_SMS_PROVIDER=${{ vars.GSF_SMS_PROVIDER || 'console' }}
+          GSF_SMS_HTTP_URL=${{ vars.GSF_SMS_HTTP_URL }}
+          GSF_SMS_HTTP_TOKEN=${GSF_SMS_HTTP_TOKEN}
+          GSF_CORS_ORIGINS=${{ vars.GSF_CORS_ORIGINS || '*' }}
+          GSF_BACKOFFICE_IP_ALLOWLIST=${{ vars.GSF_BACKOFFICE_IP_ALLOWLIST }}
+          GSF_SENTRY_DSN=${GSF_SENTRY_DSN}
+          MINIO_ROOT_USER=${MINIO_ROOT_USER}
+          MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
+          SITE_ADDRESS=${{ vars.RECETTE_SITE_ADDRESS || ':80' }}
+          HTTP_PORT=${{ vars.RECETTE_HTTP_PORT || '80' }}
+          HTTPS_PORT=${{ vars.RECETTE_HTTPS_PORT || '443' }}
+          EOF
+
+      - name: Copie de la stack sur le serveur
+        run: |
+          ssh recette "mkdir -p '$APP_DIR/deploy' && chmod 700 '$APP_DIR'"
+          scp -q deploy/recette/docker-compose.yml recette:"$APP_DIR/docker-compose.yml"
+          scp -q deploy/Caddyfile recette:"$APP_DIR/deploy/Caddyfile"
+          scp -q deploy/recette/deploy.sh recette:"$APP_DIR/deploy.sh"
+          scp -q deploy.env recette:"$APP_DIR/.env"
+          rm -f deploy.env
+          ssh recette "chmod 600 '$APP_DIR/.env' && chmod 700 '$APP_DIR/deploy.sh'"
+
+      - name: Déploiement (pull des images + redémarrage + contrôle de santé)
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh recette \
+            "GHCR_USER='${{ github.actor }}' '$APP_DIR/deploy.sh' '$APP_DIR'"
+
+      - name: Nettoyage de la clé
+        if: always()
+        run: rm -f ~/.ssh/id_deploy
