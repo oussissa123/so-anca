@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect width="256" height="256" fill="#F7EFE1"/><g transform="translate(12.799999999999997 12.799999999999997) scale(0.9)">
+  <defs><clipPath id="disc"><circle cx="128" cy="128" r="110"/></clipPath></defs>
+  <!-- Enceinte circulaire de la concession, perlée -->
+  <circle cx="128" cy="128" r="126" fill="#8A3B1C"/>
+  <g fill="#E9C77A"><circle cx="246.0" cy="128.0" r="2.6"/><circle cx="244.2" cy="148.5" r="2.6"/><circle cx="238.9" cy="168.4" r="2.6"/><circle cx="230.2" cy="187.0" r="2.6"/><circle cx="218.4" cy="203.8" r="2.6"/><circle cx="203.8" cy="218.4" r="2.6"/><circle cx="187.0" cy="230.2" r="2.6"/><circle cx="168.4" cy="238.9" r="2.6"/><circle cx="148.5" cy="244.2" r="2.6"/><circle cx="128.0" cy="246.0" r="2.6"/><circle cx="107.5" cy="244.2" r="2.6"/><circle cx="87.6" cy="238.9" r="2.6"/><circle cx="69.0" cy="230.2" r="2.6"/><circle cx="52.2" cy="218.4" r="2.6"/><circle cx="37.6" cy="203.8" r="2.6"/><circle cx="25.8" cy="187.0" r="2.6"/><circle cx="17.1" cy="168.4" r="2.6"/><circle cx="11.8" cy="148.5" r="2.6"/><circle cx="10.0" cy="128.0" r="2.6"/><circle cx="11.8" cy="107.5" r="2.6"/><circle cx="17.1" cy="87.6" r="2.6"/><circle cx="25.8" cy="69.0" r="2.6"/><circle cx="37.6" cy="52.2" r="2.6"/><circle cx="52.2" cy="37.6" r="2.6"/><circle cx="69.0" cy="25.8" r="2.6"/><circle cx="87.6" cy="17.1" r="2.6"/><circle cx="107.5" cy="11.8" r="2.6"/><circle cx="128.0" cy="10.0" r="2.6"/><circle cx="148.5" cy="11.8" r="2.6"/><circle cx="168.4" cy="17.1" r="2.6"/><circle cx="187.0" cy="25.8" r="2.6"/><circle cx="203.8" cy="37.6" r="2.6"/><circle cx="218.4" cy="52.2" r="2.6"/><circle cx="230.2" cy="69.0" r="2.6"/><circle cx="238.9" cy="87.6" r="2.6"/><circle cx="244.2" cy="107.5" r="2.6"/></g>
+  <circle cx="128" cy="128" r="110" fill="#F7EFE1"/>
+  <g clip-path="url(#disc)">
+    <!-- Soleil du Sahel : cercles concentriques -->
+    <circle cx="118" cy="112" r="70" fill="#F2D58A"/>
+    <circle cx="118" cy="112" r="52" fill="#D9A21B"/>
+    <!-- Sol de banco -->
+    <path d="M0 162 Q128 146 256 162 V256 H0 Z" fill="#C9874F"/>
+    <!-- Fleuve Isa -->
+    <path d="M0 182 Q64 172 128 180 T256 176 V256 H0 Z" fill="#1D5C73"/>
+    <path d="M118 214 q14 -7 28 0 t28 0 t28 0 t28 0" fill="none" stroke="#7FB3C2" stroke-width="5" stroke-linecap="round"/>
+    <path d="M40 234 q14 -7 28 0 t28 0 t28 0 t28 0 t28 0 t28 0" fill="none" stroke="#7FB3C2" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+    <!-- Pirogue et perche (pêche) -->
+    <path d="M40 196 Q76 214 118 196 Q110 208 80 209 Q52 209 40 196 Z" fill="#2B1D14"/>
+    <path d="M66 200 L50 162" stroke="#2B1D14" stroke-width="4" stroke-linecap="round"/>
+    <!-- Poisson -->
+    <path d="M182 196 q12 -9 24 0 q-12 9 -24 0 Z M206 196 l8 -6 v12 Z" fill="#F7EFE1"/>
+  </g>
+  <!-- Grenier rond en banco, toit de paille (agriculture) -->
+  <rect x="180" y="124" width="36" height="44" rx="7" fill="#B4532A"/>
+  <path d="M172 128 L198 90 L224 128 Z" fill="#D9A21B" stroke="#8A3B1C" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M184 142 H212 M184 154 H212" stroke="#8A3B1C" stroke-width="2.5" opacity=".55"/>
+  <!-- Case ronde sonray en nattes (coupole) -->
+  <path d="M54 168 A64 64 0 0 1 182 168 Z" fill="#B4532A"/>
+  <path d="M118 104 Q78 120 76 168 M118 104 Q158 120 160 168 M118 104 V168" fill="none" stroke="#F7EFE1" stroke-width="3.5" opacity=".5"/>
+  <path d="M62 140 Q118 124 174 140 M57 156 Q118 140 179 156 M80 118 Q118 106 156 118" fill="none" stroke="#8A3B1C" stroke-width="3" opacity=".65"/>
+  <path d="M104 168 V148 Q104 132 118 132 Q132 132 132 148 V168 Z" fill="#2B1D14"/>
+  <!-- Tête de zébu aux cornes en lyre (élevage) -->
+  <g fill="#2B1D14">
+    <path d="M112 100 C96 98 82 88 84 62 C90 80 100 88 114 91 Z"/>
+    <path d="M124 100 C140 98 154 88 152 62 C146 80 136 88 122 91 Z"/>
+    <path d="M110 92 Q118 86 126 92 L123 108 Q118 112 113 108 Z"/>
+  </g>
+  <!-- Épis de mil -->
+  <g stroke="#5D7B2F" stroke-width="3.5" stroke-linecap="round" fill="none">
+    <path d="M36 170 Q38 132 32 98"/><path d="M46 170 Q50 140 50 116"/>
+    <path d="M36 146 Q26 138 24 128"/>
+  </g>
+  <ellipse cx="31" cy="90" rx="6" ry="14" fill="#D9A21B" transform="rotate(-8 31 90)"/>
+  <ellipse cx="50" cy="108" rx="5" ry="12" fill="#D9A21B"/>
+</g></svg>

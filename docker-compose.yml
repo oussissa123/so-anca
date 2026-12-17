@@ -39,7 +39,8 @@ services:
     restart: unless-stopped
 
   minio:
-    image: minio/minio:latest
+    # MinIO ne publie plus d'images sur Docker Hub ni quay.io : build Chainguard (sources officielles)
+    image: chainguard/minio:latest
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-gsfminio}
