@@ -12,8 +12,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# PR : un nouveau push annule le run précédent. Push/dispatch : un groupe par run, sinon un run
+# dont le déploiement attend l'approbation bloquerait tous les suivants (le job de déploiement
+# a son propre groupe « deploy-recette »).
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
