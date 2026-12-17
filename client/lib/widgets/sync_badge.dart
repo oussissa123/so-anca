@@ -16,7 +16,7 @@ class SyncBadge extends ConsumerWidget {
     final s = ref.watch(syncProvider);
     final l = context.l;
     final (icon, label, color) = s.syncing
-        ? (Icons.sync, l.syncing, AppColors.river)
+        ? (Icons.sync, l.syncing, AppColors.fleuve)
         : !s.online
         ? (
             Icons.cloud_off,

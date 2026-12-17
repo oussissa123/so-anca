@@ -160,9 +160,10 @@ class ProfileScreen extends ConsumerWidget {
                     child: Text(
                       (me.pseudonym ?? '?').substring(0, 1).toUpperCase(),
                       style: const TextStyle(
+                        fontFamily: AppFonts.display,
                         fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.terracotta,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.banco,
                       ),
                     ),
                   ),
@@ -174,9 +175,10 @@ class ProfileScreen extends ConsumerWidget {
                         Text(
                           me.pseudonym ?? '',
                           style: const TextStyle(
+                            fontFamily: AppFonts.display,
                             color: Colors.white,
                             fontSize: 22,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
@@ -267,7 +269,7 @@ class ProfileScreen extends ConsumerWidget {
       children: [
         for (var i = 0; i < items.length; i++) ...[
           ListTile(
-            leading: Icon(items[i].$1, color: AppColors.indigo),
+            leading: Icon(items[i].$1, color: AppColors.fleuveDeep),
             title: Text(items[i].$2),
             trailing: const Icon(Icons.chevron_right),
             onTap: items[i].$3,
@@ -388,7 +390,7 @@ class DataScreen extends ConsumerWidget {
             child: ListTile(
               leading: const Icon(
                 Icons.download_rounded,
-                color: AppColors.indigo,
+                color: AppColors.fleuveDeep,
               ),
               title: Text(l.dataExport),
               subtitle: Text(l.dataExportDesc),
@@ -505,7 +507,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           if (wa.isNotEmpty)
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF25D366),
+                backgroundColor: AppColors.whatsapp,
               ),
               onPressed: () => launchUrl(
                 Uri.parse(wa),
@@ -612,16 +614,16 @@ class NotificationsScreen extends ConsumerWidget {
               final (icon, color) = switch (n['kind']) {
                 'validated' => (Icons.check_circle, AppColors.success),
                 'rejected' => (Icons.cancel, AppColors.danger),
-                'badge' => (Icons.military_tech, AppColors.gold),
-                'campaign' || 'goal' => (Icons.campaign, AppColors.river),
-                _ => (Icons.notifications, AppColors.indigo),
+                'badge' => (Icons.military_tech, AppColors.mil),
+                'campaign' || 'goal' => (Icons.campaign, AppColors.fleuve),
+                _ => (Icons.notifications, AppColors.fleuveDeep),
               };
               return FadeSlideIn(
                 index: i,
                 child: Card(
                   color: n['read'] == true
                       ? null
-                      : AppColors.terracotta.withValues(alpha: 0.05),
+                      : AppColors.banco.withValues(alpha: 0.05),
                   child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: color.withValues(alpha: 0.12),

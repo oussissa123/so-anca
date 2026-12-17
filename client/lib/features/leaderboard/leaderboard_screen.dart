@@ -81,11 +81,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                   const SizedBox(height: 16),
                   if (mine != null)
                     Card(
-                      color: AppColors.terracotta.withValues(alpha: 0.08),
+                      color: AppColors.banco.withValues(alpha: 0.08),
                       child: ListTile(
                         leading: const Icon(
                           Icons.person_pin_circle_rounded,
-                          color: AppColors.terracotta,
+                          color: AppColors.banco,
                         ),
                         title: Text(
                           l.rankingMe(mine['rank']),
@@ -95,7 +95,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                           l.rankingPoints(mine['points']),
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            color: AppColors.terracotta,
+                            color: AppColors.banco,
                           ),
                         ),
                       ),
@@ -108,11 +108,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Card(
                           color: rows[i]['pseudonym'] == me?.pseudonym
-                              ? AppColors.terracotta.withValues(alpha: 0.08)
+                              ? AppColors.banco.withValues(alpha: 0.08)
                               : null,
                           child: ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: AppColors.sandDark,
+                              backgroundColor: AppColors.sableDark,
                               child: Text(
                                 '${rows[i]['rank']}',
                                 style: const TextStyle(
@@ -168,7 +168,7 @@ class _Podium extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const heights = [130.0, 100.0, 80.0];
-    const colors = [AppColors.gold, Color(0xFFB0B7C3), Color(0xFFCD8B5A)];
+    const colors = [AppColors.mil, AppColors.silver, AppColors.bronze];
     final order = [1, 0, 2];
     return SizedBox(
       height: 230,
@@ -190,8 +190,9 @@ class _Podium extends StatelessWidget {
                                 .substring(0, 1)
                                 .toUpperCase(),
                             style: const TextStyle(
+                              fontFamily: AppFonts.display,
                               color: Colors.white,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               fontSize: 20,
                             ),
                           ),
@@ -236,9 +237,10 @@ class _Podium extends StatelessWidget {
                             child: Text(
                               '${i + 1}',
                               style: const TextStyle(
+                                fontFamily: AppFonts.display,
                                 color: Colors.white,
                                 fontSize: 28,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -278,12 +280,13 @@ class BadgesScreen extends ConsumerWidget {
                   value: earned / badges.length,
                   size: 110,
                   stroke: 10,
-                  color: AppColors.gold,
+                  color: AppColors.mil,
                   center: Text(
                     '$earned',
                     style: const TextStyle(
+                      fontFamily: AppFonts.display,
                       fontSize: 32,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -324,12 +327,12 @@ class BadgesScreen extends ConsumerWidget {
                                 gradient: on
                                     ? const LinearGradient(
                                         colors: [
-                                          AppColors.gold,
-                                          AppColors.terracotta,
+                                          AppColors.mil,
+                                          AppColors.banco,
                                         ],
                                       )
                                     : null,
-                                color: on ? null : AppColors.sandDark,
+                                color: on ? null : AppColors.sableDark,
                               ),
                               child: Icon(
                                 _icon(b['code']),

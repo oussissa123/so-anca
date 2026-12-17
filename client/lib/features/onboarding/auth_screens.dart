@@ -9,6 +9,7 @@ import '../../core/api/api_client.dart';
 import '../../core/l10n.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 
 class LanguageToggle extends ConsumerWidget {
@@ -22,8 +23,8 @@ class LanguageToggle extends ConsumerWidget {
       showSelectedIcon: false,
       style: SegmentedButton.styleFrom(
         foregroundColor: fg,
-        selectedForegroundColor: light ? AppColors.terracotta : Colors.white,
-        selectedBackgroundColor: light ? Colors.white : AppColors.terracotta,
+        selectedForegroundColor: light ? AppColors.banco : Colors.white,
+        selectedBackgroundColor: light ? Colors.white : AppColors.banco,
         side: BorderSide(color: fg.withValues(alpha: 0.4)),
         visualDensity: VisualDensity.compact,
       ),
@@ -56,158 +57,157 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         Icons.record_voice_over_rounded,
         l.welcomeSlide1Title,
         l.welcomeSlide1Body,
-        kGradientWarm,
+        kGradientBanco,
       ),
       (
         Icons.translate_rounded,
         l.welcomeSlide2Title,
         l.welcomeSlide2Body,
-        kGradientRiver,
+        kGradientFleuve,
       ),
       (
         Icons.volunteer_activism_rounded,
         l.welcomeSlide3Title,
         l.welcomeSlide3Body,
-        const LinearGradient(colors: [Color(0xFFB7791F), AppColors.gold]),
+        kGradientMil,
       ),
     ];
     return Scaffold(
       body: AnimatedContainer(
         duration: const Duration(milliseconds: 500),
         decoration: BoxDecoration(gradient: slides[_index].$4),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 16, 0),
-                child: Row(
-                  children: [
-                    const Icon(Icons.water_rounded, color: Colors.white),
-                    const SizedBox(width: 8),
-                    Text(
-                      l.appName,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
+        child: SonrayMotif(
+          anchor: Alignment.topRight,
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 16, 0),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: SonrayLogo(size: 44, onDark: true),
+                        ),
                       ),
-                    ),
-                    const Spacer(),
-                    const LanguageToggle(light: true),
-                  ],
+                      const LanguageToggle(light: true),
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: PageView.builder(
-                  controller: _page,
-                  itemCount: slides.length,
-                  onPageChanged: (i) => setState(() => _index = i),
-                  itemBuilder: (_, i) {
-                    final (icon, title, body, _) = slides[i];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          TweenAnimationBuilder<double>(
-                            key: ValueKey(i),
-                            tween: Tween(begin: 0.6, end: 1),
-                            duration: const Duration(milliseconds: 700),
-                            curve: Curves.elasticOut,
-                            builder: (_, s, c) =>
-                                Transform.scale(scale: s, child: c),
-                            child: Container(
-                              width: 150,
-                              height: 150,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                shape: BoxShape.circle,
+                Expanded(
+                  child: PageView.builder(
+                    controller: _page,
+                    itemCount: slides.length,
+                    onPageChanged: (i) => setState(() => _index = i),
+                    itemBuilder: (_, i) {
+                      final (icon, title, body, _) = slides[i];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            TweenAnimationBuilder<double>(
+                              key: ValueKey(i),
+                              tween: Tween(begin: 0.6, end: 1),
+                              duration: const Duration(milliseconds: 700),
+                              curve: Curves.elasticOut,
+                              builder: (_, s, c) =>
+                                  Transform.scale(scale: s, child: c),
+                              child: Container(
+                                width: 150,
+                                height: 150,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  icon,
+                                  size: 76,
+                                  color: Colors.white,
+                                ),
                               ),
-                              child: Icon(icon, size: 76, color: Colors.white),
                             ),
-                          ),
-                          const SizedBox(height: 40),
-                          Text(
-                            title,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w800,
-                              height: 1.15,
+                            const SizedBox(height: 40),
+                            Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              style: AppTheme.display(30, color: Colors.white),
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            body,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.92),
-                              fontSize: 17,
-                              height: 1.45,
+                            const SizedBox(height: 16),
+                            Text(
+                              body,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.92),
+                                fontSize: 17,
+                                height: 1.45,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < slides.length; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      width: i == _index ? 26 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(
-                          alpha: i == _index ? 1 : 0.45,
-                        ),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
-                child: Column(
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.terracotta,
-                        ),
-                        onPressed: () {
-                          if (_index < slides.length - 1) {
-                            _page.nextPage(
-                              duration: const Duration(milliseconds: 400),
-                              curve: Curves.easeOutCubic,
-                            );
-                          } else {
-                            context.push('/login');
-                          }
-                        },
-                        child: Text(
-                          _index < slides.length - 1 ? l.next : l.welcomeStart,
+                    for (var i = 0; i < slides.length; i++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: i == _index ? 26 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(
+                            alpha: i == _index ? 1 : 0.45,
+                          ),
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
-                    ),
-                    TextButton(
-                      onPressed: () => context.push('/login'),
-                      child: Text(
-                        l.welcomeHaveAccount,
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                    ),
                   ],
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.banco,
+                          ),
+                          onPressed: () {
+                            if (_index < slides.length - 1) {
+                              _page.nextPage(
+                                duration: const Duration(milliseconds: 400),
+                                curve: Curves.easeOutCubic,
+                              );
+                            } else {
+                              context.push('/login');
+                            }
+                          },
+                          child: Text(
+                            _index < slides.length - 1
+                                ? l.next
+                                : l.welcomeStart,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => context.push('/login'),
+                        child: Text(
+                          l.welcomeHaveAccount,
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -274,6 +274,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
               autofocus: true,
               keyboardType: TextInputType.phone,
               style: const TextStyle(
+                fontFamily: AppFonts.display,
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1,
@@ -571,12 +572,10 @@ class _OtpBoxesState extends State<_OtpBoxes> {
                       color: widget.error
                           ? AppColors.danger
                           : (i == text.length
-                                ? AppColors.terracotta
+                                ? AppColors.banco
                                 : (i < text.length
-                                      ? AppColors.terracotta.withValues(
-                                          alpha: 0.5,
-                                        )
-                                      : const Color(0x22000000))),
+                                      ? AppColors.banco.withValues(alpha: 0.5)
+                                      : AppColors.lineStrong)),
                     ),
                   ),
                   alignment: Alignment.center,
@@ -588,8 +587,9 @@ class _OtpBoxesState extends State<_OtpBoxes> {
                       i < text.length ? text[i] : '',
                       key: ValueKey('$i${i < text.length ? text[i] : ''}'),
                       style: const TextStyle(
+                        fontFamily: AppFonts.display,
                         fontSize: 26,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -612,7 +612,7 @@ class _StepIcon extends StatelessWidget {
       width: 64,
       height: 64,
       decoration: BoxDecoration(
-        gradient: kGradientWarm,
+        gradient: kGradientBanco,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Icon(icon, color: Colors.white, size: 32),
@@ -671,35 +671,28 @@ class UpdateScreen extends StatelessWidget {
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Container(
-      decoration: const BoxDecoration(gradient: kGradientWarm),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.water_rounded, color: Colors.white, size: 64),
-            const SizedBox(height: 16),
-            Text(
-              context.l.appName,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-              ),
+  Widget build(BuildContext context) => const Scaffold(
+    backgroundColor: AppColors.sable,
+    body: Column(
+      children: [
+        Expanded(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SonrayLogo(size: 132, vertical: true),
+                SizedBox(height: 32),
+                SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: CircularProgressIndicator(strokeWidth: 3),
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
-            const SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(
-                color: Colors.white,
-                strokeWidth: 3,
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+        SonrayFrieze(height: 14),
+      ],
     ),
   );
 }

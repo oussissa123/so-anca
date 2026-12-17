@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Charte soŋayca (docs/charte-graphique.md) -->
+<resources>
+    <color name="sable">#F7EFE1</color>
+    <color name="banco">#B4532A</color>
+    <color name="ic_launcher_background">#F7EFE1</color>
+</resources>

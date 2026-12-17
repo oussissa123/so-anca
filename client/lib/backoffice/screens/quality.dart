@@ -382,7 +382,7 @@ class _ModerationPageState extends ConsumerState<ModerationPage> {
                                         ? 'Support'
                                         : r['target_type'],
                                     color: r['target_type'] == 'support'
-                                        ? AppColors.river
+                                        ? AppColors.fleuve
                                         : AppColors.danger,
                                   ),
                                   SizedBox(
@@ -520,7 +520,7 @@ class _ModerationPageState extends ConsumerState<ModerationPage> {
                                     child: Text(
                                       f['pseudonym'] ?? '—',
                                       style: const TextStyle(
-                                        color: AppColors.river,
+                                        color: AppColors.fleuve,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),

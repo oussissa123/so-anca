@@ -154,7 +154,7 @@ String fmtPct(num? n, {int digits = 1}) =>
 Color statusColor(String s) => switch (s) {
   'validated' || 'exported' => AppColors.success,
   'rejected' || 'auto_rejected' || 'canceled' => AppColors.danger,
-  'arbitration' => AppColors.indigo,
+  'arbitration' => AppColors.fleuveDeep,
   _ => AppColors.warning,
 };
 
@@ -232,7 +232,12 @@ class Pill extends StatelessWidget {
   final String text;
   final Color color;
   final IconData? icon;
-  const Pill(this.text, {super.key, this.color = AppColors.indigo, this.icon});
+  const Pill(
+    this.text, {
+    super.key,
+    this.color = AppColors.fleuveDeep,
+    this.icon,
+  });
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
@@ -281,7 +286,7 @@ class KpiCard extends StatelessWidget {
     required this.value,
     this.sub,
     required this.icon,
-    this.color = AppColors.terracotta,
+    this.color = AppColors.banco,
     this.progress,
   });
   @override
@@ -316,7 +321,11 @@ class KpiCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             value,
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              fontFamily: AppFonts.display,
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           if (sub != null)
             Text(
@@ -418,7 +427,7 @@ class BoTable extends StatelessWidget {
           child: DataTable(
             showCheckboxColumn: false,
             headingRowColor: WidgetStatePropertyAll(
-              AppColors.sandDark.withValues(alpha: 0.6),
+              AppColors.sableDark.withValues(alpha: 0.6),
             ),
             headingTextStyle: const TextStyle(
               fontWeight: FontWeight.w800,

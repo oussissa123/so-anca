@@ -294,10 +294,11 @@ class _CampaignsAdminPageState extends ConsumerState<CampaignsAdminPage> {
                             SelectableText(
                               c['referral_code'],
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
+                                fontFamily: AppFonts.display,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 20,
                                 letterSpacing: 2,
-                                color: AppColors.terracotta,
+                                color: AppColors.banco,
                               ),
                             ),
                             IconButton(
@@ -315,8 +316,8 @@ class _CampaignsAdminPageState extends ConsumerState<CampaignsAdminPage> {
                             value: ((c['progress']['ratio'] ?? 0) as num)
                                 .toDouble(),
                             minHeight: 10,
-                            color: AppColors.river,
-                            backgroundColor: AppColors.river.withValues(
+                            color: AppColors.fleuve,
+                            backgroundColor: AppColors.fleuve.withValues(
                               alpha: 0.12,
                             ),
                           ),
@@ -1419,7 +1420,7 @@ class _LegalEditorState extends ConsumerState<_LegalEditor> {
                                     : Icons.description_outlined,
                                 color: cur == null
                                     ? AppColors.danger
-                                    : AppColors.indigo,
+                                    : AppColors.fleuveDeep,
                               ),
                               title: Text(lang == 'fr' ? 'Français' : 'Sonray'),
                               subtitle: Text(

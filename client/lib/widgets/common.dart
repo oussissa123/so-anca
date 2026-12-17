@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/l10n.dart';
 import '../core/theme.dart';
+import 'brand.dart';
 
 class SectionTitle extends StatelessWidget {
   final String text;
@@ -51,10 +52,10 @@ class EmptyState extends StatelessWidget {
               width: 96,
               height: 96,
               decoration: BoxDecoration(
-                color: AppColors.terracotta.withValues(alpha: 0.1),
+                color: AppColors.banco.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 46, color: AppColors.terracotta),
+              child: Icon(icon, size: 46, color: AppColors.banco),
             ),
             const SizedBox(height: 20),
             Text(
@@ -107,7 +108,7 @@ class StatusChip extends StatelessWidget {
     'auto_rejected' ||
     'rejected_auto' ||
     'conflict' => AppColors.danger,
-    'arbitration' => AppColors.indigo,
+    'arbitration' => AppColors.fleuveDeep,
     'pending' => AppColors.muted,
     _ => AppColors.warning,
   };
@@ -205,7 +206,11 @@ class StatTile extends StatelessWidget {
             AnimatedCount(
               value,
               format: format,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                fontFamily: AppFonts.display,
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             Text(
               label,
@@ -235,7 +240,7 @@ class RingGauge extends StatelessWidget {
     super.key,
     required this.value,
     this.size = 72,
-    this.color = AppColors.terracotta,
+    this.color = AppColors.banco,
     this.center,
     this.stroke = 8,
   });
@@ -293,7 +298,7 @@ class AnimatedProgressBar extends StatelessWidget {
   const AnimatedProgressBar({
     super.key,
     required this.value,
-    this.color = AppColors.terracotta,
+    this.color = AppColors.banco,
     this.height = 10,
   });
   @override
@@ -353,14 +358,12 @@ class LevelSelector extends StatelessWidget {
                   duration: const Duration(milliseconds: 200),
                   height: 46,
                   decoration: BoxDecoration(
-                    color: (value ?? 0) >= i
-                        ? AppColors.terracotta
-                        : Colors.white,
+                    color: (value ?? 0) >= i ? AppColors.banco : Colors.white,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: (value ?? 0) >= i
-                          ? AppColors.terracotta
-                          : const Color(0x22000000),
+                          ? AppColors.banco
+                          : AppColors.lineStrong,
                     ),
                   ),
                   child: InkWell(
@@ -412,37 +415,25 @@ class GradientHeader extends StatelessWidget {
   const GradientHeader({
     super.key,
     required this.child,
-    this.gradient = kGradientWarm,
+    this.gradient = kGradientBanco,
     this.padding = const EdgeInsets.fromLTRB(20, 20, 20, 24),
   });
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       gradient: gradient,
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: BorderRadius.circular(AppRadii.xl),
       boxShadow: [
         BoxShadow(
-          color: AppColors.terracotta.withValues(alpha: 0.25),
+          color: AppColors.banco.withValues(alpha: 0.25),
           blurRadius: 24,
           offset: const Offset(0, 10),
         ),
       ],
     ),
-    child: Stack(
-      children: [
-        Positioned(right: -30, top: -30, child: _circle(120, 0.10)),
-        Positioned(right: 40, bottom: -50, child: _circle(90, 0.07)),
-        Padding(padding: padding, child: child),
-      ],
-    ),
-  );
-
-  Widget _circle(double s, double a) => Container(
-    width: s,
-    height: s,
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: a),
-      shape: BoxShape.circle,
+    clipBehavior: Clip.antiAlias,
+    child: SonrayMotif(
+      child: Padding(padding: padding, child: child),
     ),
   );
 }

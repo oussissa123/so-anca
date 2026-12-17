@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sync_badge.dart';
 import '../campaigns/campaigns_screen.dart';
@@ -85,6 +86,10 @@ class HomeScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
+                child: SonrayLogo(size: 40),
+              ),
               GradientHeader(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,11 +99,7 @@ class HomeScreen extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             l.homeHello(me?.pseudonym ?? ''),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                            ),
+                            style: AppTheme.display(24, color: Colors.white),
                           ),
                         ),
                         const SyncBadge(light: true),
@@ -202,7 +203,7 @@ class HomeScreen extends ConsumerWidget {
                 icon: Icons.translate_rounded,
                 title: l.actionTranslate,
                 subtitle: l.actionTranslateDesc,
-                gradient: kGradientWarm,
+                gradient: kGradientBanco,
                 onTap: () => context.push('/translate'),
                 index: 0,
               ),
@@ -214,7 +215,7 @@ class HomeScreen extends ConsumerWidget {
                       icon: Icons.auto_stories_rounded,
                       title: l.actionWrite,
                       subtitle: l.actionWriteDesc,
-                      color: AppColors.indigo,
+                      color: AppColors.fleuveDeep,
                       onTap: () => context.push('/write'),
                       compact: true,
                       index: 1,
@@ -313,7 +314,7 @@ class HomeScreen extends ConsumerWidget {
             label: l.statReviews,
             value: s['reviews'] ?? 0,
             icon: Icons.fact_check_rounded,
-            color: AppColors.indigo,
+            color: AppColors.fleuveDeep,
           ),
         ],
       ),
@@ -426,9 +427,9 @@ class _WeekChart extends StatelessWidget {
                   width: 22,
                   borderRadius: BorderRadius.circular(8),
                   gradient: i == days.length - 1
-                      ? kGradientWarm
+                      ? kGradientBanco
                       : const LinearGradient(
-                          colors: [Color(0xFFE9C9B3), Color(0xFFF0D8C6)],
+                          colors: [AppColors.sableDark, AppColors.sable],
                           begin: Alignment.bottomCenter,
                           end: Alignment.topCenter,
                         ),
@@ -474,7 +475,7 @@ class _ActionCard extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: gradient,
             borderRadius: BorderRadius.circular(22),
-            border: light ? null : Border.all(color: const Color(0x14000000)),
+            border: light ? null : Border.all(color: AppColors.line),
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(22),
@@ -488,7 +489,7 @@ class _ActionCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: (color ?? AppColors.terracotta).withValues(
+                            color: (color ?? AppColors.banco).withValues(
                               alpha: 0.12,
                             ),
                             borderRadius: BorderRadius.circular(14),
@@ -534,8 +535,9 @@ class _ActionCard extends StatelessWidget {
                               Text(
                                 title,
                                 style: const TextStyle(
+                                  fontFamily: AppFonts.display,
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 20,
                                 ),
                               ),
@@ -585,7 +587,7 @@ class ContributeHub extends ConsumerWidget {
             icon: Icons.translate_rounded,
             title: l.actionTranslate,
             subtitle: l.actionTranslateDesc,
-            gradient: kGradientWarm,
+            gradient: kGradientBanco,
             onTap: () => context.push('/translate'),
           ),
           const SizedBox(height: 12),
@@ -593,7 +595,7 @@ class ContributeHub extends ConsumerWidget {
             icon: Icons.auto_stories_rounded,
             title: l.actionWrite,
             subtitle: l.actionWriteDesc,
-            gradient: kGradientRiver,
+            gradient: kGradientFleuve,
             onTap: () => context.push('/write'),
             index: 1,
           ),
@@ -608,10 +610,10 @@ class ContributeHub extends ConsumerWidget {
                 : l.actionReviewLocked,
             gradient: me?.isValidator == true
                 ? const LinearGradient(
-                    colors: [AppColors.success, Color(0xFF4F9D6E)],
+                    colors: [AppColors.bourgou, AppColors.bourgouLight],
                   )
                 : const LinearGradient(
-                    colors: [AppColors.muted, Color(0xFF9C8B7C)],
+                    colors: [AppColors.muted, AppColors.sableDark],
                   ),
             onTap: () => context.push('/review'),
             index: 2,
@@ -622,7 +624,7 @@ class ContributeHub extends ConsumerWidget {
               child: ListTile(
                 leading: const Icon(
                   Icons.download_done_rounded,
-                  color: AppColors.river,
+                  color: AppColors.fleuve,
                 ),
                 title: Text(l.syncReserve(sync.reserve + sync.reviewReserve)),
                 subtitle: Text(

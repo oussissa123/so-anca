@@ -69,7 +69,7 @@ class GaoSenniApp extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
     ref.watch(syncProvider); // démarre la synchronisation automatique
     return MaterialApp.router(
-      title: 'Gao senni firiji',
+      title: 'soŋayca · Gao senni firiji',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       locale: locale,

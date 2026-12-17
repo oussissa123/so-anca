@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/api/api_client.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
+import '../widgets/brand.dart';
 import 'bo_core.dart';
 import 'screens/content.dart';
 import 'screens/dashboard.dart';
@@ -82,7 +83,7 @@ class BackofficeApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(boSessionProvider);
     return MaterialApp(
-      title: 'Gao senni firiji — back-office',
+      title: 'soŋayca · back-office',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       locale: const Locale('fr'),
@@ -139,32 +140,35 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           if (MediaQuery.of(context).size.width > 900)
             Expanded(
               child: Container(
-                decoration: const BoxDecoration(gradient: kGradientRiver),
-                padding: const EdgeInsets.all(56),
-                child: const Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.water_rounded, color: Colors.white, size: 56),
-                    SizedBox(height: 24),
-                    Text(
-                      'Gao senni firiji',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 40,
-                        fontWeight: FontWeight.w900,
+                decoration: const BoxDecoration(gradient: kGradientFleuve),
+                child: SonrayMotif(
+                  anchor: Alignment.bottomRight,
+                  child: Column(
+                    children: [
+                      const Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.all(56),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SonrayLogo(size: 96, onDark: true),
+                              SizedBox(height: 28),
+                              Text(
+                                'Back-office de la collecte sonray – français\nLinguistes · modération · administration',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 18,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      'Back-office de la collecte sonray – français\nLinguistes · modération · administration',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 18,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
+                      const SonrayFrieze(height: 14),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -225,6 +229,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             LengthLimitingTextInputFormatter(6),
                           ],
                           style: const TextStyle(
+                            fontFamily: AppFonts.display,
                             letterSpacing: 6,
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
@@ -299,37 +304,11 @@ class _BoShellState extends ConsumerState<BoShell> {
             backgroundColor: Colors.white,
             selectedIndex: _index,
             onDestinationSelected: (i) => setState(() => _index = i),
-            indicatorColor: AppColors.terracotta.withValues(alpha: 0.14),
-            selectedIconTheme: const IconThemeData(color: AppColors.terracotta),
-            selectedLabelTextStyle: const TextStyle(
-              color: AppColors.terracotta,
-              fontWeight: FontWeight.w800,
-            ),
             leading: Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: wide
-                  ? const Row(
-                      children: [
-                        Icon(
-                          Icons.water_rounded,
-                          color: AppColors.terracotta,
-                          size: 30,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Gao senni',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 20,
-                          ),
-                        ),
-                      ],
-                    )
-                  : const Icon(
-                      Icons.water_rounded,
-                      color: AppColors.terracotta,
-                      size: 30,
-                    ),
+                  ? const SonrayLogo(size: 48)
+                  : const SonrayEmblem(size: 40),
             ),
             trailing: Expanded(
               child: Align(

@@ -79,7 +79,7 @@ class CampaignCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      gradient: kGradientRiver,
+                      gradient: kGradientFleuve,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
@@ -127,7 +127,7 @@ class CampaignCard extends StatelessWidget {
               const Spacer(),
               AnimatedProgressBar(
                 value: ((p['ratio'] ?? 0) as num).toDouble(),
-                color: AppColors.river,
+                color: AppColors.fleuve,
               ),
               const SizedBox(height: 6),
               Row(
@@ -295,16 +295,17 @@ class CampaignDetailScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
               GradientHeader(
-                gradient: kGradientRiver,
+                gradient: kGradientFleuve,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       c['name'],
                       style: const TextStyle(
+                        fontFamily: AppFonts.display,
                         color: Colors.white,
                         fontSize: 22,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     if (c['partner'] != null)
@@ -395,8 +396,8 @@ class CampaignDetailScreen extends ConsumerWidget {
                       child: ListTile(
                         leading: CircleAvatar(
                           backgroundColor: g['rank'] == 1
-                              ? AppColors.gold
-                              : AppColors.sandDark,
+                              ? AppColors.mil
+                              : AppColors.sableDark,
                           child: Text(
                             '${g['rank']}',
                             style: const TextStyle(

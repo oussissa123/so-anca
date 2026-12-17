@@ -34,7 +34,7 @@ class SpecialCharsBar extends ConsumerWidget {
     return Container(
       height: 48,
       decoration: BoxDecoration(
-        color: AppColors.sandDark,
+        color: AppColors.sableDark,
         borderRadius: BorderRadius.circular(14),
       ),
       child: ListView.separated(

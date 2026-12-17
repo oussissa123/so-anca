@@ -1,10 +1,10 @@
 {
     "name": "Gao senni firiji",
-    "short_name": "Gao senni",
+    "short_name": "soŋayca",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#FBF6EE",
-    "theme_color": "#C4622D",
+    "background_color": "#F7EFE1",
+    "theme_color": "#B4532A",
     "description": "Collecte sonray–français",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,

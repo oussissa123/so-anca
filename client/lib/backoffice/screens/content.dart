@@ -157,7 +157,7 @@ class _ContributionsPageState extends ConsumerState<ContributionsPage> {
                     constraints: BoxConstraints(minWidth: c.maxWidth),
                     child: DataTable(
                       headingRowColor: WidgetStatePropertyAll(
-                        AppColors.sandDark.withValues(alpha: 0.6),
+                        AppColors.sableDark.withValues(alpha: 0.6),
                       ),
                       dataRowMaxHeight: 76,
                       onSelectAll: (v) => setState(
@@ -219,7 +219,7 @@ class _ContributionsPageState extends ConsumerState<ContributionsPage> {
                                     if (it['reserved_test'] == true)
                                       const Pill(
                                         'test',
-                                        color: AppColors.indigo,
+                                        color: AppColors.fleuveDeep,
                                       ),
                                   ],
                                 ),
@@ -320,7 +320,7 @@ class ContributionDetail extends StatelessWidget {
               if (d['domain'] != null)
                 Pill(
                   domainLabels[d['domain']] ?? d['domain'],
-                  color: AppColors.river,
+                  color: AppColors.fleuve,
                 ),
               if (d['linguist_reviewed'] == true)
                 const Padding(
@@ -334,7 +334,10 @@ class ContributionDetail extends StatelessWidget {
               if (d['exported_version'] != null)
                 Padding(
                   padding: const EdgeInsets.only(left: 8),
-                  child: Pill(d['exported_version'], color: AppColors.indigo),
+                  child: Pill(
+                    d['exported_version'],
+                    color: AppColors.fleuveDeep,
+                  ),
                 ),
               const Spacer(),
               if (Navigator.of(context).canPop())
@@ -349,10 +352,10 @@ class ContributionDetail extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
             children: [
-              _textBlock('Sonray', d['ses'], AppColors.terracotta),
+              _textBlock('Sonray', d['ses'], AppColors.banco),
               if (d['fra'] != null) ...[
                 const SizedBox(height: 8),
-                _textBlock('Français', d['fra'], AppColors.indigo),
+                _textBlock('Français', d['fra'], AppColors.fleuveDeep),
               ],
               const SizedBox(height: 12),
               Wrap(
@@ -807,7 +810,7 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                   constraints: BoxConstraints(minWidth: c.maxWidth),
                   child: DataTable(
                     headingRowColor: WidgetStatePropertyAll(
-                      AppColors.sandDark.withValues(alpha: 0.6),
+                      AppColors.sableDark.withValues(alpha: 0.6),
                     ),
                     onSelectAll: (v) => setState(
                       () => v == true
@@ -1121,8 +1124,8 @@ class _ControlsPageState extends ConsumerState<ControlsPage> {
                     Pill(
                       c['kind'] == 'translate' ? 'Traduction' : 'Validation',
                       color: c['kind'] == 'translate'
-                          ? AppColors.terracotta
-                          : AppColors.indigo,
+                          ? AppColors.banco
+                          : AppColors.fleuveDeep,
                     ),
                     SizedBox(
                       width: 260,

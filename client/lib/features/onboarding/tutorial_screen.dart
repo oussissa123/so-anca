@@ -143,10 +143,8 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                     vertical: 8,
                   ),
                   leading: CircleAvatar(
-                    backgroundColor: AppColors.terracotta.withValues(
-                      alpha: 0.12,
-                    ),
-                    child: Icon(rules[i].$1, color: AppColors.terracotta),
+                    backgroundColor: AppColors.banco.withValues(alpha: 0.12),
+                    child: Icon(rules[i].$1, color: AppColors.banco),
                   ),
                   title: Text(
                     rules[i].$2,
@@ -161,7 +159,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
           ),
         const SizedBox(height: 8),
         Card(
-          color: AppColors.indigo,
+          color: AppColors.fleuveDeep,
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Column(
@@ -184,14 +182,14 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                   children: [
                     const Icon(
                       Icons.arrow_downward,
-                      color: AppColors.gold,
+                      color: AppColors.mil,
                       size: 18,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       l.langSes,
                       style: const TextStyle(
-                        color: AppColors.gold,
+                        color: AppColors.mil,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -275,6 +273,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                 Text(
                   t.sourceText,
                   style: const TextStyle(
+                    fontFamily: AppFonts.display,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     height: 1.3,
@@ -286,7 +285,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
                     t.shownTranslation ?? '',
                     style: const TextStyle(
                       fontSize: 20,
-                      color: AppColors.indigo,
+                      color: AppColors.fleuveDeep,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -363,7 +362,11 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
             color: AppColors.success,
             center: Text(
               '${r['passed'] ?? 0}/${r['total'] ?? 0}',
-              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                fontFamily: AppFonts.display,
+                fontSize: 30,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),
@@ -387,7 +390,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
               child: ListTile(
                 leading: const Icon(
                   Icons.lightbulb_outline,
-                  color: AppColors.gold,
+                  color: AppColors.mil,
                 ),
                 title: Text(l.testExpected('${res['expected'] ?? ''}')),
               ),

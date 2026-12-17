@@ -376,7 +376,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                       children: [
                         Row(
                           children: [
-                            Icon(icons[t], color: AppColors.terracotta),
+                            Icon(icons[t], color: AppColors.banco),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(

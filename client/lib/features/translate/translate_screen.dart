@@ -174,7 +174,7 @@ class _TranslateScreenState extends ConsumerState<TranslateScreen> {
       context,
       online ? l.translateThanks : l.translateQueued,
       icon: online ? Icons.check_circle : Icons.cloud_queue,
-      color: online ? AppColors.success : AppColors.indigo,
+      color: online ? AppColors.success : AppColors.fleuveDeep,
     );
     await _advance();
     if (_done % 10 == 0 && mounted && _queue.isNotEmpty) _batchDone();
@@ -256,7 +256,7 @@ class _TranslateScreenState extends ConsumerState<TranslateScreen> {
         icon: const Icon(
           Icons.celebration_rounded,
           size: 48,
-          color: AppColors.gold,
+          color: AppColors.mil,
         ),
         title: Text(l.translateBatchDone),
         content: Text(
@@ -448,13 +448,13 @@ class _TaskView extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.indigo.withValues(alpha: 0.08),
+                  color: AppColors.fleuveDeep.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   l.domain(task.domain),
                   style: const TextStyle(
-                    color: AppColors.indigo,
+                    color: AppColors.fleuveDeep,
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
@@ -474,11 +474,11 @@ class _TaskView extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            gradient: kGradientRiver,
+            gradient: kGradientFleuve,
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: AppColors.indigo.withValues(alpha: 0.25),
+                color: AppColors.fleuveDeep.withValues(alpha: 0.25),
                 blurRadius: 18,
                 offset: const Offset(0, 8),
               ),
@@ -489,7 +489,7 @@ class _TaskView extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.format_quote_rounded, color: AppColors.gold),
+                  const Icon(Icons.format_quote_rounded, color: AppColors.mil),
                   const SizedBox(width: 6),
                   Text(
                     l.translateSource,
@@ -541,6 +541,7 @@ class _GlossaryText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const style = TextStyle(
+      fontFamily: AppFonts.display,
       color: Colors.white,
       fontSize: 23,
       fontWeight: FontWeight.w700,
@@ -595,7 +596,7 @@ class _GlossaryText extends StatelessWidget {
                 style: style.copyWith(
                   decoration: TextDecoration.underline,
                   decorationStyle: TextDecorationStyle.dotted,
-                  decorationColor: AppColors.gold,
+                  decorationColor: AppColors.mil,
                   decorationThickness: 2,
                 ),
               ),

@@ -87,7 +87,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 value: fmtNum(p['mono_validated']),
                 sub: 'Cible M9 : ${fmtNum(t['mono'])}',
                 icon: Icons.short_text_rounded,
-                color: AppColors.indigo,
+                color: AppColors.fleuveDeep,
                 progress: (p['mono_validated'] ?? 0) / t['mono'],
               ),
               KpiCard(
@@ -96,7 +96,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 sub:
                     '${fmtNum(p['active_contributors_7d'])} sur 7 jours · cible M6 : ${t['active_contributors']}',
                 icon: Icons.groups_rounded,
-                color: AppColors.river,
+                color: AppColors.fleuve,
                 progress:
                     (p['active_contributors_30d'] ?? 0) /
                     t['active_contributors'],
@@ -138,13 +138,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               'En arbitrage',
               queues['arbitration'],
               Icons.gavel,
-              AppColors.indigo,
+              AppColors.fleuveDeep,
             ),
             _queue(
               "File d'audit",
               queues['audit_open'],
               Icons.fact_check,
-              AppColors.river,
+              AppColors.fleuve,
             ),
             _queue(
               'Signalements',
@@ -156,7 +156,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               'Alertes modération',
               queues['flags_open'],
               Icons.shield,
-              AppColors.terracotta,
+              AppColors.banco,
             ),
             _queue(
               'Comptes',
@@ -291,7 +291,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0x14000000)),
+          border: Border.all(color: AppColors.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -327,9 +327,9 @@ class _VolumeChart extends StatelessWidget {
   const _VolumeChart(this.vol);
 
   static const _series = {
-    'translations': ('Traductions guidées', AppColors.terracotta),
-    'free_pairs': ('Paires d\'origine sonray', AppColors.gold),
-    'mono': ('Phrases monolingues', AppColors.indigo),
+    'translations': ('Traductions guidées', AppColors.banco),
+    'free_pairs': ('Paires d\'origine sonray', AppColors.mil),
+    'mono': ('Phrases monolingues', AppColors.fleuveDeep),
     'reviews': ('Avis', AppColors.success),
     'imports': ('Imports', AppColors.muted),
   };
@@ -392,7 +392,7 @@ class _VolumeChart extends StatelessWidget {
               gridData: FlGridData(
                 drawVerticalLine: false,
                 getDrawingHorizontalLine: (_) =>
-                    const FlLine(color: Color(0x14000000), strokeWidth: 1),
+                    const FlLine(color: AppColors.line, strokeWidth: 1),
               ),
               borderData: FlBorderData(show: false),
               lineTouchData: LineTouchData(
@@ -404,7 +404,7 @@ class _VolumeChart extends StatelessWidget {
                         TextStyle(
                           color:
                               _series.values.elementAt(s.barIndex).$2 ==
-                                  AppColors.gold
+                                  AppColors.mil
                               ? Colors.white
                               : Colors.white,
                           fontSize: 12,
@@ -464,9 +464,9 @@ class _CoverageChart extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            _legend('Paires', AppColors.terracotta),
+            _legend('Paires', AppColors.banco),
             const SizedBox(width: 16),
-            _legend('Monolingues', AppColors.indigo),
+            _legend('Monolingues', AppColors.fleuveDeep),
           ],
         ),
         const SizedBox(height: 8),
@@ -477,7 +477,7 @@ class _CoverageChart extends StatelessWidget {
               gridData: FlGridData(
                 drawVerticalLine: false,
                 getDrawingHorizontalLine: (_) =>
-                    const FlLine(color: Color(0x14000000), strokeWidth: 1),
+                    const FlLine(color: AppColors.line, strokeWidth: 1),
               ),
               borderData: FlBorderData(show: false),
               titlesData: FlTitlesData(
@@ -511,13 +511,13 @@ class _CoverageChart extends StatelessWidget {
                     barRods: [
                       BarChartRodData(
                         toY: ((pairs[keys[i]] ?? 0) as num).toDouble(),
-                        color: AppColors.terracotta,
+                        color: AppColors.banco,
                         width: 16,
                         borderRadius: BorderRadius.circular(5),
                       ),
                       BarChartRodData(
                         toY: ((mono[keys[i]] ?? 0) as num).toDouble(),
-                        color: AppColors.indigo,
+                        color: AppColors.fleuveDeep,
                         width: 16,
                         borderRadius: BorderRadius.circular(5),
                       ),

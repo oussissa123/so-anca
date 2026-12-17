@@ -8,6 +8,7 @@ collecte (Flutter), back-office (Flutter web) et API (FastAPI) pour constituer u
 backend/   API FastAPI · SQLAlchemy 2 · Alembic · Celery · PostgreSQL 16 · Redis · S3 (MinIO)
 client/    Flutter 3 : app contributeur (lib/main.dart) + back-office (lib/main_backoffice.dart)
 deploy/    Caddyfile (reverse proxy, TLS automatique)
+docs/      charte graphique « soŋayca » (logo, couleurs, typographie)
 docker-compose.yml   environnement complet
 ```
 
@@ -48,6 +49,13 @@ docker compose exec api python -m app.cli create-admin mon.pseudo --email moi@ex
 App contributeur sur `/`, back-office sur `/admin/`, API sur `/api/v1` (OpenAPI : `/api/v1/docs`).
 En production : `GSF_ENV=prod`, `GSF_OTP_DEBUG_RETURN_CODE=false`, `SITE_ADDRESS=collecte.exemple.org` (TLS Caddy),
 fournisseur SMS réel (`GSF_SMS_PROVIDER=http`, point ouvert n° 3).
+
+## Charte graphique
+
+Identité « soŋayca » : logo circulaire inspiré de la case ronde sonray (agriculture, élevage, pêche), palette
+banco / fleuve / mil / bourgou / sable, titres en Charis Mali. Règles et fichiers : [docs/charte-graphique.md](docs/charte-graphique.md).
+Toutes les couleurs passent par `AppColors` (`client/lib/core/theme.dart`), les éléments de marque par
+`client/lib/widgets/brand.dart`.
 
 ## Tests
 

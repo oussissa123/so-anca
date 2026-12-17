@@ -59,6 +59,7 @@ services:
     command: celery -A app.worker.celery_app worker --loglevel=info --concurrency=2
     environment: *api-env
     depends_on: [api]
+    healthcheck: {disable: true}  # le HEALTHCHECK de l'image vise l'API (:8000)
     restart: unless-stopped
 
   beat:
@@ -66,6 +67,7 @@ services:
     command: celery -A app.worker.celery_app beat --loglevel=info --schedule /tmp/celerybeat-schedule
     environment: *api-env
     depends_on: [api]
+    healthcheck: {disable: true}  # le HEALTHCHECK de l'image vise l'API (:8000)
     restart: unless-stopped
 
   web:

@@ -1,3 +1,7 @@
 Noto Sans — Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
 Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
 Police embarquée pour afficher les lettres sonray (ɲ, ŋ, ɛ, ɔ…) sur toutes les plateformes, y compris hors connexion.
+
+Charis Mali — Copyright (c) 1997-2025 SIL Global (https://www.sil.org/), noms de police réservés « Charis » et « SIL ».
+Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org). Fichiers non modifiés.
+Police de titrage et du mot « soŋayca » de la charte graphique : variante malienne de Charis (formes de ŋ, ɲ, ɛ, ɔ).

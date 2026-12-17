@@ -79,7 +79,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       context.l.reviewDone,
       color: decision == 'reject'
           ? AppColors.danger
-          : (decision == 'dont_know' ? AppColors.indigo : AppColors.success),
+          : (decision == 'dont_know'
+                ? AppColors.fleuveDeep
+                : AppColors.success),
     );
     setState(() {
       _queue = _queue.sublist(1);
@@ -389,8 +391,8 @@ class _ReviewCard extends ConsumerWidget {
             l.reviewSource,
             source ?? '',
             task.originLang,
-            AppColors.indigo.withValues(alpha: 0.06),
-            AppColors.indigo,
+            AppColors.fleuveDeep.withValues(alpha: 0.06),
+            AppColors.fleuveDeep,
           ),
         const SizedBox(height: 10),
         _bubble(
@@ -398,8 +400,8 @@ class _ReviewCard extends ConsumerWidget {
           isMono ? l.langSes : l.reviewTranslation,
           isMono ? (task.ses ?? '') : (translation ?? ''),
           isMono ? 'ses' : (task.originLang == 'fra' ? 'ses' : 'fra'),
-          AppColors.terracotta.withValues(alpha: 0.07),
-          AppColors.terracotta,
+          AppColors.banco.withValues(alpha: 0.07),
+          AppColors.banco,
           big: true,
         ),
         const SizedBox(height: 16),

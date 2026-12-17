@@ -408,12 +408,13 @@ class _UserDialogState extends ConsumerState<_UserDialog> {
                         children: [
                           CircleAvatar(
                             radius: 26,
-                            backgroundColor: AppColors.terracotta,
+                            backgroundColor: AppColors.banco,
                             child: Text(
                               u['pseudonym'][0].toUpperCase(),
                               style: const TextStyle(
+                                fontFamily: AppFonts.display,
                                 color: Colors.white,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 20,
                               ),
                             ),
@@ -815,7 +816,7 @@ class _UserDialogState extends ConsumerState<_UserDialog> {
                 width: 170,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.sand,
+                  color: AppColors.sable,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Column(
@@ -824,8 +825,9 @@ class _UserDialogState extends ConsumerState<_UserDialog> {
                     Text(
                       '$value',
                       style: const TextStyle(
+                        fontFamily: AppFonts.display,
                         fontSize: 22,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(label, style: const TextStyle(color: AppColors.muted)),

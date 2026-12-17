@@ -82,18 +82,25 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Police couvrant l'alphabet sonray (ɲ ŋ ɛ ɔ…) — OFL, voir assets/fonts/LICENSE-OFL.txt
+  # Charte graphique soŋayca : logo et emblème (docs/charte-graphique.md)
+  assets:
+    - assets/brand/
+
+  # Polices couvrant l'alphabet sonray (ɲ ŋ ɛ ɔ…) — OFL, voir assets/fonts/LICENSE-OFL.txt
+  # Charis Mali (SIL) : titres et mot « soŋayca » ; Noto Sans : texte courant.
   fonts:
+    - family: CharisMali
+      fonts:
+        - asset: assets/fonts/CharisMali-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/CharisMali-Bold.ttf
+          weight: 700
     - family: NotoSans
       fonts:
         - asset: assets/fonts/NotoSans-Regular.ttf
         - asset: assets/fonts/NotoSans-Bold.ttf
           weight: 700
 
-  # To add assets to your application, add an assets section, like this:
-  # assets:
-  #   - images/a_dot_burr.jpeg
-  #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

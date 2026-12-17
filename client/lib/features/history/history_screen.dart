@@ -211,7 +211,10 @@ class _Tile extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 secondary!,
-                style: const TextStyle(color: AppColors.indigo, height: 1.3),
+                style: const TextStyle(
+                  color: AppColors.fleuveDeep,
+                  height: 1.3,
+                ),
               ),
             ],
             const SizedBox(height: 6),

@@ -324,7 +324,7 @@ class _WriteScreenState extends ConsumerState<WriteScreen> {
                           children: [
                             CircleAvatar(
                               radius: 13,
-                              backgroundColor: AppColors.terracotta,
+                              backgroundColor: AppColors.banco,
                               child: Text(
                                 '${i + 1}',
                                 style: const TextStyle(
@@ -579,7 +579,7 @@ class _StepperHeader extends StatelessWidget {
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: i <= step ? AppColors.terracotta : AppColors.sandDark,
+              color: i <= step ? AppColors.banco : AppColors.sableDark,
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -607,7 +607,7 @@ class _StepperHeader extends StatelessWidget {
               child: Container(
                 height: 2,
                 margin: const EdgeInsets.symmetric(horizontal: 8),
-                color: i < step ? AppColors.terracotta : AppColors.sandDark,
+                color: i < step ? AppColors.banco : AppColors.sableDark,
               ),
             ),
         ],
