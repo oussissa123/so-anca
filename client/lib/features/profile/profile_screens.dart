@@ -297,16 +297,18 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          SectionTitle(l.settingsLanguage),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'fr', label: Text('Français')),
-              ButtonSegment(value: 'ses', label: Text('Soŋay senni')),
-            ],
-            selected: {locale.languageCode},
-            onSelectionChanged: (s) =>
-                ref.read(localeProvider.notifier).set(s.first),
-          ),
+          if (kLanguageChoiceEnabled) ...[
+            SectionTitle(l.settingsLanguage),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'fr', label: Text('Français')),
+                ButtonSegment(value: 'ses', label: Text('Soŋay senni')),
+              ],
+              selected: {locale.languageCode},
+              onSelectionChanged: (s) =>
+                  ref.read(localeProvider.notifier).set(s.first),
+            ),
+          ],
           if (store.supportsOffline) ...[
             SectionTitle(l.syncTitle),
             Card(

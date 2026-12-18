@@ -91,7 +91,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           child: SonrayLogo(size: 44, onDark: true),
                         ),
                       ),
-                      const LanguageToggle(light: true),
+                      if (kLanguageChoiceEnabled)
+                        const LanguageToggle(light: true),
                     ],
                   ),
                 ),

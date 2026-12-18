@@ -183,7 +183,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
       appBar: AppBar(
         title: widget.editing ? Text(l.profileMenuEdit) : null,
         actions: [
-          if (!widget.editing)
+          if (kLanguageChoiceEnabled && !widget.editing)
             const Padding(
               padding: EdgeInsets.only(right: 12),
               child: LanguageToggle(),

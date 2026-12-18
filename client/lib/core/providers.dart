@@ -10,6 +10,7 @@ import 'api/api_client.dart';
 import 'api/models.dart';
 import 'api/token_store.dart';
 import 'config.dart';
+import 'l10n.dart' show kLanguageChoiceEnabled;
 import 'local/local_store.dart';
 import 'sync/uploader.dart';
 import 'text_tools.dart';
@@ -34,11 +35,13 @@ class LocaleController extends Notifier<Locale> {
   }
 
   Future<void> _load() async {
+    if (!kLanguageChoiceEnabled) return;
     final v = await ref.read(storeProvider).read('ui_lang');
     if (v != null && v != state.languageCode) state = Locale(v);
   }
 
   Future<void> set(String code) async {
+    if (!kLanguageChoiceEnabled) return;
     state = Locale(code);
     await ref.read(storeProvider).write('ui_lang', code);
     final session = ref.read(sessionProvider);

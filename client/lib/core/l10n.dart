@@ -7,6 +7,13 @@ import '../l10n/app_localizations.dart';
 
 export '../l10n/app_localizations.dart';
 
+/// Choix de la langue d'interface proposé à l'utilisateur.
+///
+/// Le sonray (`ses`) reste câblé (ARB, délégués, préférence `ui_lang`) mais
+/// ses traductions sont incomplètes : tant que ce drapeau est faux, l'interface
+/// est forcée en français et les sélecteurs de langue sont masqués.
+const kLanguageChoiceEnabled = false;
+
 extension L10nX on BuildContext {
   AppLocalizations get l => AppLocalizations.of(this);
 }
