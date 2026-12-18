@@ -12,7 +12,7 @@
 #
 # Signature : client/android/key.properties (non versionné) pointe vers la clé d'envoi du projet,
 # rangée dans ~/sensibles/sonanca/ (mots de passe : pass_infos.properties.txt) :
-#   storeFile=~/sensibles/sonanca/sonanca-upload.p12
+#   storeFile=<chemin absolu, pas de ~>/sensibles/sonanca/sonanca-upload.p12
 #   storePassword=…
 #   keyAlias=sonanca-upload
 #   keyPassword=…
