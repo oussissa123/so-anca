@@ -1,4 +1,4 @@
-package org.gaosenni.gao_senni
+package com.songhay.sonanca
 
 import io.flutter.embedding.android.FlutterActivity
 
