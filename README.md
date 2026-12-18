@@ -109,8 +109,10 @@ Configuration de l'environnement GitHub **`recette`** (Settings → Environments
 ./scripts/build-aab.sh --api.url=https://autre.exemple.org/api/v1 --build-name=1.0.1 --build-number=2
 ```
 
-Signature : `client/android/key.properties` (non versionné) — voir `./scripts/build-aab.sh --help`. Sans ce
-fichier, l'AAB est signé avec la clé de debug et le Play Store le refusera.
+Signature : `client/android/key.properties` (non versionné), qui pointe vers la clé d'envoi
+`sonanca-upload` (PKCS12, conservée hors du dépôt). Sans ce fichier, le script et Gradle (tâche
+`checkReleaseSigning`) refusent de construire l'AAB ; l'APK release de la CI reste signé avec la clé de debug.
+Activer **Play App Signing** lors du premier envoi.
 
 ## Correspondance avec la spécification
 

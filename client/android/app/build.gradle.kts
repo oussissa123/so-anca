@@ -7,8 +7,10 @@ plugins {
 }
 
 // Signature release (Play Store) : android/key.properties, non versionné
-//   storeFile=/chemin/upload-keystore.jks  storePassword=…  keyAlias=upload  keyPassword=…
-// Absent : repli sur la clé de debug (builds locaux / CI uniquement).
+//   storeFile=~/sensibles/sonanca/sonanca-upload.p12  storePassword=…
+//   keyAlias=sonanca-upload  keyPassword=…
+// Absent : l'APK release se replie sur la clé de debug (CI), mais l'AAB release échoue
+// (tâche checkReleaseSigning) plutôt que de produire un bundle non publiable.
 val keystoreProperties = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -66,3 +68,18 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Garde-fou : jamais d'AAB release signé avec la clé de debug
+val checkReleaseSigning by tasks.registering {
+    doLast {
+        if (!keystoreProperties.containsKey("storeFile")) {
+            throw GradleException(
+                "android/key.properties absent : l'AAB release doit être signé avec la clé d'envoi " +
+                    "(~/sensibles/sonanca/pass_infos.properties.txt).",
+            )
+        }
+        val store = file(keystoreProperties.getProperty("storeFile"))
+        if (!store.exists()) throw GradleException("Keystore introuvable : $store")
+    }
+}
+tasks.matching { it.name == "bundleRelease" }.configureEach { dependsOn(checkReleaseSigning) }

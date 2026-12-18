@@ -10,14 +10,13 @@
 #                       (défaut : numéro du pubspec.yaml)
 #   --no-obfuscate      désactive l'obfuscation Dart
 #
-# Signature : client/android/key.properties (non versionné), par exemple :
-#   storeFile=/home/moi/keys/sonanca-upload.jks
+# Signature : client/android/key.properties (non versionné) pointe vers la clé d'envoi du projet,
+# rangée dans ~/sensibles/sonanca/ (mots de passe : pass_infos.properties.txt) :
+#   storeFile=~/sensibles/sonanca/sonanca-upload.p12
 #   storePassword=…
-#   keyAlias=upload
+#   keyAlias=sonanca-upload
 #   keyPassword=…
-# Création de la clé d'envoi (une seule fois, à sauvegarder précieusement) :
-#   keytool -genkey -v -keystore ~/keys/sonanca-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
-# Sans key.properties, l'AAB est signé avec la clé de debug : le Play Store le refusera.
+# Sans key.properties, le script (et Gradle, tâche checkReleaseSigning) refuse de construire l'AAB.
 set -euo pipefail
 
 DEFAULT_API_URL="https://api.sonanca.oussissa.com/api/v1"
@@ -53,7 +52,8 @@ command -v flutter >/dev/null || { echo "flutter introuvable dans le PATH" >&2; 
 if [ -f android/key.properties ]; then
   echo "Signature : clé release (android/key.properties)"
 else
-  echo "⚠ android/key.properties absent : AAB signé avec la clé de DEBUG (non publiable)." >&2
+  echo "android/key.properties absent : impossible de signer l'AAB (voir --help)." >&2
+  exit 1
 fi
 echo "API : $API_URL"
 
