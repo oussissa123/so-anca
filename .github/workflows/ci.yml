@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults: {run: {working-directory: backend}}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
         with: {enable-cache: true, cache-dependency-glob: backend/uv.lock}
       - run: uv sync --frozen
@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults: {run: {working-directory: client}}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with: {channel: stable, flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true}
       - run: flutter pub get
@@ -64,7 +64,7 @@ jobs:
     name: "1 · Qualité infra"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Lint des Dockerfiles (hadolint)
         uses: hadolint/hadolint-action@v3.1.0
         with: {recursive: true, failure-threshold: error}
@@ -89,7 +89,7 @@ jobs:
           - {image: api, context: backend}
           - {image: web, context: client}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
       - name: Connexion à GHCR
         if: env.PUBLISH == 'true'
@@ -122,7 +122,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults: {run: {working-directory: client}}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17"}
       - uses: subosito/flutter-action@v2
@@ -159,7 +159,7 @@ jobs:
     env:
       GSF_DATABASE_URL: postgresql+psycopg://gsf:gsf@localhost:5432/gsf_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
         with: {enable-cache: true, cache-dependency-glob: backend/uv.lock}
       - run: uv sync --frozen
@@ -181,7 +181,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults: {run: {working-directory: client}}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with: {channel: stable, flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true}
       - run: flutter pub get
@@ -213,7 +213,7 @@ jobs:
       SSH_PORT: ${{ vars.RECETTE_SSH_PORT || '22' }}
       APP_DIR: ${{ vars.RECETTE_APP_DIR || '/opt/so-anca' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Configuration SSH (clé publique, hôte vérifié)
         env:
