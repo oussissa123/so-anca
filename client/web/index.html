@@ -32,16 +32,47 @@
 
   <title>soŋayca · Gao senni firiji</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Écran de chargement affiché dès le premier octet, en attendant le moteur Flutter -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #F7EFE1; }
+    #splash {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 24px; background: #F7EFE1; color: #B4532A;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      transition: opacity .3s ease;
+    }
+    #splash.done { opacity: 0; pointer-events: none; }
+    #splash img { width: 96px; height: 96px; border-radius: 22px; }
+    #splash .spinner {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 3px solid rgba(180, 83, 42, .2); border-top-color: #B4532A;
+      animation: splash-spin .9s linear infinite;
+    }
+    #splash p { margin: 0; font-size: 15px; letter-spacing: .02em; }
+    @keyframes splash-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #splash .spinner { animation-duration: 3s; } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <div id="splash" role="status" aria-live="polite">
+    <img src="icons/Icon-192.png" alt="">
+    <div class="spinner"></div>
+    <p>soŋayca · Chargement…</p>
+  </div>
+  <noscript>
+    <p style="text-align:center;font-family:sans-serif">JavaScript est nécessaire pour utiliser cette application.</p>
+  </noscript>
+  <script>
+    // Retire l'écran de chargement quand Flutter a peint sa première image.
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (!s) return;
+      s.classList.add('done');
+      setTimeout(function () { s.remove(); }, 400);
+    }, { once: true });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
