@@ -33,7 +33,7 @@ Comptes du jeu de démonstration (fictif) :
 
 | Interface | Identifiant | Secret |
 |---|---|---|
-| App | `+223 70 00 00 00` (awa.gao, validatrice) | code OTP affiché à l'écran en dev |
+| App | `awa.gao@exemple.org` (validatrice) | code de connexion affiché à l'écran en dev |
 | Back-office | `admin`, `linguiste`, `moderateur` | mot de passe `Gao-senni-2026!` + TOTP (secrets affichés par `seed`) |
 
 Code TOTP de dev : `uv run python -c "import pyotp;print(pyotp.TOTP('JBSWY3DPEHPK3PXP').now())"`.
@@ -48,7 +48,15 @@ docker compose exec api python -m app.cli create-admin mon.pseudo --email moi@ex
 
 App contributeur sur `/`, back-office sur `/admin/`, API sur `/api/v1` (OpenAPI : `/api/v1/docs`).
 En production : `GSF_ENV=prod`, `GSF_OTP_DEBUG_RETURN_CODE=false`, `SITE_ADDRESS=collecte.exemple.org` (TLS Caddy),
-fournisseur SMS réel (`GSF_SMS_PROVIDER=http`, point ouvert n° 3).
+envoi réel des codes par e-mail (`GSF_EMAIL_PROVIDER=smtp` + `GSF_SMTP_*`, voir `.env.example`).
+
+### Inscription et connexion
+
+La connexion se fait par **code à usage unique envoyé par e-mail** (pas de SMS, pas de mot de passe). Le profil
+demande ensuite : pseudonyme, variété, **téléphone obligatoire mais non vérifié** (pays choisi puis numéro validé
+pour ce pays avec libphonenumber, côté app et API ; non unique — un numéro partagé est signalé à la modération),
+pays et région de résidence, **langue natale**, niveaux, et une **origine facultative** (pays, région,
+département/cercle, commune, village). Les pays sont des codes ISO 3166-1 alpha-2.
 
 ## Charte graphique
 
@@ -60,7 +68,7 @@ Toutes les couleurs passent par `AppColors` (`client/lib/core/theme.dart`), les 
 ## Tests
 
 ```bash
-cd backend && uv run pytest --cov            # 75 tests, couverture ≈ 90 % (NF-09 : ≥ 70 %)
+cd backend && uv run pytest --cov            # 80 tests, couverture ≈ 90 % (NF-09 : ≥ 70 %)
 GSF_DATABASE_URL=postgresql+psycopg://… uv run pytest   # mêmes tests sur PostgreSQL
 cd client && flutter analyze && flutter test   # dont le test de chiffrement de la base locale
 ```
@@ -95,11 +103,12 @@ Configuration de l'environnement GitHub **`recette`** (Settings → Environments
 
 - **Secrets** : `RECETTE_SSH_PRIVATE_KEY`, `RECETTE_SSH_KNOWN_HOSTS` (sortie de `ssh-keyscan <hôte>`),
   `POSTGRES_PASSWORD`, `GSF_JWT_SECRET`, `GSF_PHONE_PEPPER`, `GSF_PHONE_KEY_B64`, `GSF_EXPORT_SALT`,
-  `MINIO_ROOT_PASSWORD`, facultatifs `GSF_SMS_HTTP_TOKEN`, `GSF_SENTRY_DSN`.
+  `MINIO_ROOT_PASSWORD`, facultatifs `GSF_SMTP_PASSWORD`, `GSF_SENTRY_DSN`.
 - **Variables** : `RECETTE_SSH_HOST`, `RECETTE_SSH_USER`, `RECETTE_SSH_PORT`, `RECETTE_APP_DIR`, `RECETTE_URL`,
   `RECETTE_API_PORT`, `RECETTE_WEB_PORT`, `RECETTE_BACKOFFICE_PORT`, `GSF_ENV`, `GSF_OTP_DEBUG_RETURN_CODE`,
-  `GSF_SMS_PROVIDER`, `GSF_CORS_ORIGINS`, `MINIO_ROOT_USER`, facultatifs `GSF_SMS_HTTP_URL`,
-  `GSF_BACKOFFICE_IP_ALLOWLIST` ; au niveau du dépôt, `RECETTE_API_BASE` (URL de l'API embarquée dans l'APK de la CI).
+  `GSF_CORS_ORIGINS`, `MINIO_ROOT_USER`, facultatifs `GSF_BACKOFFICE_IP_ALLOWLIST` et, pour l'envoi réel des
+  e-mails, `GSF_SMTP_HOST`, `GSF_SMTP_PORT`, `GSF_SMTP_USER`, `GSF_SMTP_SECURITY`, `GSF_MAIL_FROM`
+  (`GSF_EMAIL_PROVIDER` passe à `smtp` dès que `GSF_SMTP_HOST` est défini, sinon `console`) ; au niveau du dépôt, `RECETTE_API_BASE` (URL de l'API embarquée dans l'APK de la CI).
 - **Protection** : « Required reviewers » — c'est ce qui rend le déploiement manuel.
 
 ## Application mobile : AAB pour le Play Store
@@ -118,7 +127,7 @@ Activer **Play App Signing** lors du premier envoi.
 
 | Exigences | Où |
 |---|---|
-| F-INS (OTP, pseudonyme, profil, consentement versionné FR/SES, retrait, didacticiel + test d'entrée) | `routers/auth.py`, `routers/me.py`, `features/onboarding/` |
+| F-INS (code par e-mail, pseudonyme, profil, consentement versionné FR/SES, retrait, didacticiel + test d'entrée) | `routers/auth.py`, `routers/me.py`, `features/onboarding/` |
 | F-TRA (sens, domaines, passer/signaler, N traductions, contrôles ≈ 1/20, glossaire en infobulle, lots de 10 hors-ligne) | `services/distribution.py`, `features/translate/` |
 | F-SAI (découpage éditable, traductions facultatives, genre/domaine/origine, déclaration anti-copie) | `services/contributions.py`, `features/freetext/` |
 | F-VAL (valider/corriger/rejeter + motif, anonymat, variété perçue, contrôles en file, « je ne sais pas ») | `services/workflow.py`, `features/review/` |
@@ -131,7 +140,7 @@ Activer **Play App Signing** lors du premier envoi.
 | F-IMP (CSV/TSV/JSONL/TXT, provenance + accord obligatoires, aperçu, tâche de fond, circuit, annulation) | `services/importer.py`, back-office « Imports » |
 | F-BO (utilisateurs, sources, contrôles, glossaire, audit 5 %, tableaux de bord, campagnes, exports, paramètres, journal) | `routers/admin.py`, `client/lib/backoffice/` |
 | § 8 export JSONL versionné + manifest + CHANGELOG, EX-01 à EX-05 | `services/exporter.py` |
-| § 9 sécurité (téléphone chiffré AES-256 + haché, JWT 15 min + refresh rotatif, TOTP back-office, RBAC, IP allowlist, anti-multi-comptes) | `security.py`, `deps.py` |
+| § 9 sécurité (connexion par code e-mail, téléphone chiffré AES-256 + haché, JWT 15 min + refresh rotatif, TOTP back-office, RBAC, IP allowlist, anti-multi-comptes) | `security.py`, `deps.py` |
 
 ## Points à compléter par l'équipe (non inventés ici)
 
@@ -140,6 +149,6 @@ Activer **Play App Signing** lors du premier envoi.
 - **Données linguistiques réelles** : le jeu de démonstration (`backend/app/seed.py`) contient des chaînes « sonray »
   factices. Les phrases de contrôle, le glossaire, l'exemple du didacticiel et le guide orthographique doivent être
   fournis et validés par les linguistes (points ouverts n° 1 et 7).
-- **Fournisseur SMS** (interface prête : `services/sms.py`), **Firebase** (`GSF_FCM_CREDENTIALS_FILE`),
+- **Serveur SMTP** pour les codes de connexion (`services/mailer.py`, variables `GSF_SMTP_*`), **Firebase** (`GSF_FCM_CREDENTIALS_FILE`),
   modèle fastText facultatif (`GSF_FASTTEXT_MODEL_PATH`), Sentry (`GSF_SENTRY_DSN`).
 - Seuils (2 avis, 10 %, 0,80/0,70/0,50…) modifiables en back-office après le pilote (point ouvert n° 6).

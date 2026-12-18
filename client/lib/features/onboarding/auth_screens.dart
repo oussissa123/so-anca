@@ -215,18 +215,27 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 }
 
-class PhoneScreen extends ConsumerStatefulWidget {
-  const PhoneScreen({super.key});
+final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+bool isValidEmail(String v) => _emailRe.hasMatch(v.trim());
+
+/// Connexion / inscription : un code à usage unique est envoyé par e-mail.
+class EmailScreen extends ConsumerStatefulWidget {
+  const EmailScreen({super.key});
   @override
-  ConsumerState<PhoneScreen> createState() => _PhoneScreenState();
+  ConsumerState<EmailScreen> createState() => _EmailScreenState();
 }
 
-class _PhoneScreenState extends ConsumerState<PhoneScreen> {
+class _EmailScreenState extends ConsumerState<EmailScreen> {
   final _ctrl = TextEditingController();
   bool _busy = false;
   String? _error;
 
   Future<void> _send() async {
+    if (!isValidEmail(_ctrl.text)) {
+      setState(() => _error = context.l.emailInvalid);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -234,9 +243,12 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     try {
       final res = await ref
           .read(sessionProvider.notifier)
-          .requestOtp(_ctrl.text);
+          .requestOtp(_ctrl.text.trim());
       if (!mounted) return;
-      context.push('/otp', extra: {'phone': _ctrl.text, ...res});
+      context.push(
+        '/otp',
+        extra: {'email': _ctrl.text.trim().toLowerCase(), ...res},
+      );
     } on ApiException catch (e) {
       setState(() => _error = e.detail);
     } finally {
@@ -253,15 +265,15 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            const _StepIcon(Icons.phone_iphone_rounded),
+            const _StepIcon(Icons.mark_email_unread_rounded),
             const SizedBox(height: 24),
             Text(
-              l.phoneTitle,
+              l.emailTitle,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 8),
             Text(
-              l.phoneSubtitle,
+              l.emailSubtitle,
               style: const TextStyle(
                 color: AppColors.muted,
                 fontSize: 16,
@@ -272,23 +284,18 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
             TextField(
               controller: _ctrl,
               autofocus: true,
-              keyboardType: TextInputType.phone,
-              style: const TextStyle(
-                fontFamily: AppFonts.display,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')),
-              ],
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              autofillHints: const [AutofillHints.email],
+              textInputAction: TextInputAction.send,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               decoration: InputDecoration(
-                labelText: l.phoneLabel,
-                hintText: l.phoneHint,
-                prefixIcon: const Icon(Icons.phone),
+                labelText: l.emailLabel,
+                hintText: l.emailHint,
+                prefixIcon: const Icon(Icons.mail_outline),
                 errorText: _error,
               ),
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => setState(() => _error = null),
               onSubmitted: (_) => _send(),
             ),
             const SizedBox(height: 10),
@@ -302,7 +309,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    l.phoneEmailNote,
+                    l.loginNote,
                     style: const TextStyle(
                       color: AppColors.muted,
                       fontSize: 13,
@@ -313,10 +320,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
             ),
             const SizedBox(height: 32),
             FilledButton(
-              onPressed:
-                  _busy || _ctrl.text.replaceAll(RegExp(r'\D'), '').length < 8
-                  ? null
-                  : _send,
+              onPressed: _busy || !isValidEmail(_ctrl.text) ? null : _send,
               child: _busy
                   ? const SizedBox(
                       width: 22,
@@ -326,7 +330,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
                         color: Colors.white,
                       ),
                     )
-                  : Text(l.phoneSendCode),
+                  : Text(l.emailSendCode),
             ),
           ],
         ),
@@ -406,7 +410,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen>
     try {
       final res = await ref
           .read(sessionProvider.notifier)
-          .requestOtp(widget.args['phone']);
+          .requestOtp(widget.args['email']);
       setState(() {
         _challenge = res['challenge_id'];
         _devCode = res['dev_code'];
@@ -427,12 +431,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen>
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            const _StepIcon(Icons.sms_rounded),
+            const _StepIcon(Icons.password_rounded),
             const SizedBox(height: 24),
             Text(l.otpTitle, style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
             Text(
-              l.otpSubtitle(widget.args['phone'] ?? ''),
+              l.otpSubtitle(widget.args['email'] ?? ''),
               style: const TextStyle(
                 color: AppColors.muted,
                 fontSize: 16,

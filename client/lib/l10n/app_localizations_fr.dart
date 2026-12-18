@@ -95,30 +95,33 @@ class AppLocalizationsFr extends AppLocalizations {
   String get welcomeHaveAccount => 'J\'ai déjà un compte';
 
   @override
-  String get phoneTitle => 'Votre numéro de téléphone';
+  String get emailTitle => 'Votre adresse e-mail';
 
   @override
-  String get phoneSubtitle =>
-      'Nous vous envoyons un code par SMS. Votre numéro reste privé et chiffré.';
+  String get emailSubtitle =>
+      'Nous vous envoyons un code de connexion par e-mail. Aucun mot de passe à retenir.';
 
   @override
-  String get phoneLabel => 'Numéro de téléphone';
+  String get emailLabel => 'Adresse e-mail';
 
   @override
-  String get phoneHint => 'Ex. 70 12 34 56 ou +33 6 12 34 56 78';
+  String get emailHint => 'Ex. awa.maiga@exemple.org';
 
   @override
-  String get phoneEmailNote => 'Aucune pièce d\'identité n\'est demandée.';
+  String get emailInvalid => 'Adresse e-mail non valide';
 
   @override
-  String get phoneSendCode => 'Recevoir le code';
+  String get loginNote => 'Aucune pièce d\'identité n\'est demandée.';
+
+  @override
+  String get emailSendCode => 'Recevoir le code';
 
   @override
   String get otpTitle => 'Code de vérification';
 
   @override
-  String otpSubtitle(String phone) {
-    return 'Entrez le code à 6 chiffres envoyé au $phone.';
+  String otpSubtitle(String email) {
+    return 'Entrez le code à 6 chiffres envoyé à $email. Pensez à regarder dans les courriers indésirables.';
   }
 
   @override
@@ -185,6 +188,85 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get countryLabel => 'Pays de résidence';
+
+  @override
+  String get countrySearch => 'Rechercher un pays';
+
+  @override
+  String get countryChoose => 'Choisir un pays';
+
+  @override
+  String get loginEmail => 'E-mail de connexion';
+
+  @override
+  String get phoneCountryLabel => 'Pays du numéro';
+
+  @override
+  String get phoneLabel => 'Numéro de téléphone';
+
+  @override
+  String get phoneHelp =>
+      'Obligatoire. Il n\'est pas vérifié : aucun SMS n\'est envoyé.';
+
+  @override
+  String phoneInvalidFor(String country) {
+    return 'Numéro non valide pour : $country';
+  }
+
+  @override
+  String get nativeLangLabel => 'Langue natale';
+
+  @override
+  String get nativeLang_ses => 'Sonray de Gao (koyraboro senni)';
+
+  @override
+  String get nativeLang_khq => 'Sonray de Tombouctou (koyra chiini)';
+
+  @override
+  String get nativeLang_dje => 'Zarma';
+
+  @override
+  String get nativeLang_bam => 'Bambara';
+
+  @override
+  String get nativeLang_ffm => 'Peul (fulfulde)';
+
+  @override
+  String get nativeLang_taq => 'Tamasheq';
+
+  @override
+  String get nativeLang_ara => 'Arabe';
+
+  @override
+  String get nativeLang_fra => 'Français';
+
+  @override
+  String get nativeLangOther => 'Autre';
+
+  @override
+  String get nativeLangOtherHint => 'Précisez votre langue natale';
+
+  @override
+  String get originTitle => 'Origine';
+
+  @override
+  String get originHelp =>
+      'D\'où êtes-vous originaire ? Tous ces champs sont facultatifs.';
+
+  @override
+  String get originCountry => 'Pays d\'origine';
+
+  @override
+  String get originRegion => 'Région';
+
+  @override
+  String get originCercle => 'Département / cercle';
+
+  @override
+  String get originCommune => 'Commune';
+
+  @override
+  String get originVillage => 'Village';
 
   @override
   String get levelFra => 'Niveau en français';

@@ -315,6 +315,7 @@ class _ModerationPageState extends ConsumerState<ModerationPage> {
     'fast_typing': 'Saisie anormalement rapide',
     'burst': 'Rafale de contributions',
     'multi_account': 'Comptes multiples (même appareil)',
+    'shared_phone': 'Numéro de téléphone partagé',
     'mt_suspected': 'Traduction automatique suspectée',
   };
 

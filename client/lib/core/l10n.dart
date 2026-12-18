@@ -70,6 +70,18 @@ extension Labels on AppLocalizations {
     _ => allDomains,
   };
 
+  String nativeLang(String code) => switch (code) {
+    'ses' => nativeLang_ses,
+    'khq' => nativeLang_khq,
+    'dje' => nativeLang_dje,
+    'bam' => nativeLang_bam,
+    'ffm' => nativeLang_ffm,
+    'taq' => nativeLang_taq,
+    'ara' => nativeLang_ara,
+    'fra' => nativeLang_fra,
+    _ => code,
+  };
+
   String variety(String? code) => switch (code) {
     'gao' => variety_gao,
     'tombouctou' => variety_tombouctou,

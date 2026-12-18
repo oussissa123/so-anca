@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/countries.dart';
 import '../../core/l10n.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/country_picker.dart';
 import 'auth_screens.dart';
 
 /// Profil déclaratif (F-INS-02, F-INS-03) — création et modification.
@@ -20,10 +23,30 @@ class ProfileFormScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
+  static const _nativeLangs = [
+    'ses',
+    'khq',
+    'dje',
+    'bam',
+    'ffm',
+    'taq',
+    'ara',
+    'fra',
+  ];
+
   final _pseudo = TextEditingController();
-  final _email = TextEditingController();
+  final _phone = TextEditingController();
   final _region = TextEditingController();
-  final _country = TextEditingController(text: 'Mali');
+  final _nativeOther = TextEditingController();
+  final _origin = {
+    for (final k in ['region', 'cercle', 'commune', 'village'])
+      k: TextEditingController(),
+  };
+  String? _phoneCountry = 'ML';
+  String? _country = 'ML';
+  String? _nativeLang; // code de la liste, 'other' (saisie libre) ou null
+  String? _originCountry;
+  bool _phoneChanged = false;
   String? _variety;
   int? _fra, _ses;
   String? _age;
@@ -39,9 +62,23 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     final me = ref.read(sessionProvider).me;
     if (me != null) {
       _pseudo.text = me.pseudonym ?? '';
-      _email.text = me.email ?? '';
       _region.text = me.region ?? '';
-      if (me.country != null) _country.text = me.country!;
+      if (isKnownCountry(me.country)) _country = me.country;
+      if (me.phoneCountry != null) _phoneCountry = me.phoneCountry;
+      final nl = me.nativeLang;
+      if (nl != null) {
+        if (_nativeLangs.contains(nl)) {
+          _nativeLang = nl;
+        } else {
+          _nativeLang = 'other';
+          _nativeOther.text = nl;
+        }
+      }
+      final o = me.origin;
+      _originCountry = o['country'] as String?;
+      for (final e in _origin.entries) {
+        e.value.text = (o[e.key] ?? '') as String;
+      }
       _variety = me.variety;
       _fra = me.levelFra;
       _ses = me.levelSes;
@@ -72,12 +109,25 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     });
   }
 
+  /// Numéro déjà enregistré (masqué côté API) : on ne le redemande que si l'utilisateur le modifie.
+  bool get _hasSavedPhone => ref.read(sessionProvider).me?.phoneMasked != null;
+
+  bool get _phoneOk =>
+      (_hasSavedPhone && !_phoneChanged) ||
+      isValidPhoneFor(_phone.text, _phoneCountry);
+
+  String? get _nativeValue => _nativeLang == 'other'
+      ? (_nativeOther.text.trim().isEmpty ? null : _nativeOther.text.trim())
+      : _nativeLang;
+
   bool get _valid =>
       _pseudo.text.length >= 3 &&
       _available == true &&
       _variety != null &&
       _region.text.trim().isNotEmpty &&
-      _country.text.trim().isNotEmpty &&
+      _country != null &&
+      _nativeValue != null &&
+      _phoneOk &&
       _fra != null &&
       _ses != null;
 
@@ -86,10 +136,18 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     try {
       final raw = await ref.read(apiProvider).patch('/me', {
         'pseudonym': _pseudo.text.trim(),
-        'email': _email.text.trim().isEmpty ? null : _email.text.trim(),
+        if (!_hasSavedPhone || _phoneChanged) ...{
+          'phone': _phone.text.trim(),
+          'phone_country': _phoneCountry,
+        },
         'variety': _variety,
         'region': _region.text.trim(),
-        'country': _country.text.trim(),
+        'country': _country,
+        'native_lang': _nativeValue,
+        'origin': {
+          'country': _originCountry,
+          for (final e in _origin.entries) e.key: e.value.text.trim(),
+        },
         'level_fra': _fra,
         'level_ses': _ses,
         'age_range': _age,
@@ -186,31 +244,65 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
               ],
             ),
             const SizedBox(height: 22),
-            Row(
+            _PhoneFields(
+              country: _phoneCountry,
+              controller: _phone,
+              savedMasked: _phoneChanged
+                  ? null
+                  : ref.read(sessionProvider).me?.phoneMasked,
+              onCountry: (c) => setState(() {
+                _phoneCountry = c;
+                _phoneChanged = true;
+              }),
+              onChanged: () => setState(() => _phoneChanged = true),
+            ),
+            const SizedBox(height: 22),
+            CountryField(
+              value: _country,
+              label: l.countryLabel,
+              onChanged: (c) => setState(() => _country = c),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _region,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: l.regionLabel,
+                prefixIcon: const Icon(Icons.place_outlined),
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              l.nativeLangLabel,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _region,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: l.regionLabel,
-                      prefixIcon: const Icon(Icons.place_outlined),
+                for (final c in [..._nativeLangs, 'other'])
+                  ChoiceChip(
+                    label: Text(
+                      c == 'other' ? l.nativeLangOther : l.nativeLang(c),
                     ),
+                    selected: _nativeLang == c,
+                    onSelected: (_) => setState(() => _nativeLang = c),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    controller: _country,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: l.countryLabel,
-                      prefixIcon: const Icon(Icons.public),
-                    ),
-                  ),
-                ),
               ],
             ),
+            if (_nativeLang == 'other') ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: _nativeOther,
+                maxLength: 80,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: l.nativeLangOtherHint,
+                  prefixIcon: const Icon(Icons.translate),
+                ),
+              ),
+            ],
             const SizedBox(height: 22),
             Text(l.levelSes, style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 8),
@@ -243,15 +335,59 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
                   ),
               ],
             ),
-            const SizedBox(height: 22),
-            TextField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(
-                labelText: '${l.email} (${l.optional})',
-                prefixIcon: const Icon(Icons.mail_outline),
+            const SizedBox(height: 14),
+            Theme(
+              data: Theme.of(context)
+                  .copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 8),
+                initiallyExpanded:
+                    _originCountry != null ||
+                    _origin.values.any((c) => c.text.isNotEmpty),
+                leading: const Icon(Icons.family_restroom_outlined),
+                title: Text('${l.originTitle} (${l.optional})'),
+                subtitle: Text(
+                  l.originHelp,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
+                children: [
+                  CountryField(
+                    value: _originCountry,
+                    label: l.originCountry,
+                    icon: Icons.flag_outlined,
+                    clearable: true,
+                    onChanged: (c) => setState(() => _originCountry = c),
+                  ),
+                  for (final (key, label) in [
+                    ('region', l.originRegion),
+                    ('cercle', l.originCercle),
+                    ('commune', l.originCommune),
+                    ('village', l.originVillage),
+                  ]) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _origin[key],
+                      maxLength: 80,
+                      decoration: InputDecoration(
+                        labelText: label,
+                        counterText: '',
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
+            if (widget.editing &&
+                ref.read(sessionProvider).me?.email != null) ...[
+              const SizedBox(height: 8),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.mail_outline),
+                title: Text(l.loginEmail),
+                subtitle: Text(ref.read(sessionProvider).me!.email!),
+              ),
+            ],
             const SizedBox(height: 12),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -276,6 +412,67 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Pays du numéro (indicatif) + numéro, validé selon le pays choisi.
+class _PhoneFields extends StatelessWidget {
+  final String? country;
+  final TextEditingController controller;
+  final String? savedMasked;
+  final ValueChanged<String?> onCountry;
+  final VoidCallback onChanged;
+  const _PhoneFields({
+    required this.country,
+    required this.controller,
+    required this.savedMasked,
+    required this.onCountry,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final text = controller.text.trim();
+    final invalid =
+        text.isNotEmpty &&
+        text.replaceAll(RegExp(r'\D'), '').length >= 6 &&
+        !isValidPhoneFor(text, country);
+    final dial = dialCode(country);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CountryField(
+          value: country,
+          label: l.phoneCountryLabel,
+          icon: Icons.flag_outlined,
+          showDialCode: true,
+          onChanged: onCountry,
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: controller,
+          keyboardType: TextInputType.phone,
+          autofillHints: const [AutofillHints.telephoneNumberNational],
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9+ .\-]')),
+          ],
+          onChanged: (_) => onChanged(),
+          decoration: InputDecoration(
+            labelText: l.phoneLabel,
+            hintText: savedMasked,
+            prefixIcon: const Icon(Icons.phone),
+            prefixText: dial == null ? null : '+$dial ',
+            helperText: l.phoneHelp,
+            helperMaxLines: 2,
+            errorText: invalid ? l.phoneInvalidFor(countryName(country)) : null,
+            suffixIcon: text.isNotEmpty && isValidPhoneFor(text, country)
+                ? const Icon(Icons.check_circle, color: AppColors.success)
+                : null,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -267,7 +267,7 @@ Les contributions validées restent sous licence même après la suppression de 
     ),
     "privacy": (
         "Politique de données",
-        """Nous collectons uniquement : votre pseudonyme, votre numéro de téléphone (chiffré, pour la connexion), votre région et les informations de profil que vous déclarez.
+        """Nous collectons uniquement : votre pseudonyme, votre adresse e-mail (pour la connexion), votre numéro de téléphone (chiffré, non vérifié), votre région et les informations de profil que vous déclarez.
 
 - Votre numéro n'est jamais affiché ni partagé ; il est chiffré au repos.
 - Dans les corpus publiés, vous apparaissez sous un identifiant non réversible, jamais sous votre pseudonyme ni votre numéro.
@@ -336,7 +336,8 @@ def run(reset: bool = False) -> None:
                 reliability=1.0,
                 variety="gao",
                 region="Gao",
-                country="Mali",
+                country="ML",
+                native_lang="ses",
                 lang_levels={"fra": 5, "ses": 5},
             )
             db.add(u)
@@ -474,15 +475,19 @@ def run(reset: bool = False) -> None:
                 "ramata",
             ]
         ):
-            phone = normalize_phone(f"+2237000{i:04d}")
+            phone = normalize_phone(f"7000{i:04d}", "ML")
             u = User(
                 pseudonym=pseudo,
+                email=f"{pseudo.replace('_', '.')}@exemple.org",
                 phone_hash=phone_hash(phone),
                 phone_enc=encrypt_phone(phone),
+                phone_country="ML",
+                native_lang="ses" if i % 5 else "khq",
+                origin={"country": "ML", "region": "Gao", "cercle": "Gao"} if i % 2 else {},
                 roles=["contributor"] + (["validator"] if i < 6 else []),
                 variety="gao" if i % 5 else "tombouctou",
                 region=rng.choice(regions),
-                country="Mali" if i % 4 else "France",
+                country="ML" if i % 4 else "FR",
                 lang_levels={"fra": rng.randint(3, 5), "ses": rng.randint(3, 5)},
                 profile_done=True,
                 entry_test_done=True,
@@ -562,7 +567,7 @@ def run(reset: bool = False) -> None:
         print("Jeu de données fictif créé.")
         print(f"  Back-office : admin / linguiste / moderateur — mot de passe {DEV_PASSWORD}")
         print(f"  Secrets TOTP de dev : {DEV_TOTP}")
-        print("  Contributeur de test : +22370000000 (awa.gao, validatrice) — code OTP renvoyé en dev")
+        print("  Contributeur de test : awa.gao@exemple.org (validatrice) — code de connexion renvoyé en dev")
     finally:
         db.close()
 

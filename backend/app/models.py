@@ -37,14 +37,20 @@ class User(Base):
     __tablename__ = "user"
     id: Mapped[uuid.UUID] = pk()
     pseudonym: Mapped[str] = mapped_column(String(40), unique=True, index=True)
-    phone_hash: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    # Identifiant de connexion (code envoyé par e-mail), en minuscules
+    email: Mapped[str | None] = mapped_column(String(200), unique=True, index=True, nullable=True)
+    # Téléphone obligatoire mais non vérifié (pas de SMS) : validé pour le pays choisi, chiffré, non unique
+    phone_hash: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     phone_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
-    email: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    phone_country: Mapped[str | None] = mapped_column(String(2), nullable=True)  # ISO 3166-1 alpha-2
     roles: Mapped[list] = mapped_column(JSONType, default=lambda: ["contributor"])
     credit_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)
     variety: Mapped[str | None] = mapped_column(String(20), nullable=True)
     region: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    country: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(80), nullable=True)  # pays de résidence (ISO alpha-2)
+    native_lang: Mapped[str | None] = mapped_column(String(80), nullable=True)  # langue natale
+    # Origine facultative : {country, region, cercle, commune, village}
+    origin: Mapped[dict] = mapped_column(JSONType, default=dict)
     lang_levels: Mapped[dict] = mapped_column(JSONType, default=dict)
     age_range: Mapped[str | None] = mapped_column(String(10), nullable=True)
     ui_lang: Mapped[str] = mapped_column(String(5), default="fr")
@@ -90,9 +96,9 @@ class LegalDocument(Base):
 class OtpChallenge(Base):
     __tablename__ = "otp_challenge"
     id: Mapped[uuid.UUID] = pk()
-    phone_hash: Mapped[str] = mapped_column(String(64), index=True)
+    email_hash: Mapped[str] = mapped_column(String(64), index=True)
     code_hash: Mapped[str] = mapped_column(String(64))
-    phone_enc: Mapped[str] = mapped_column(Text, default="")  # chiffré, recopié sur le compte à la vérification
+    email_enc: Mapped[str] = mapped_column(Text, default="")  # chiffré, recopié sur le compte à la vérification
     ip: Mapped[str] = mapped_column(String(64), index=True)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     expires_at: Mapped[datetime] = mapped_column(DateTime)

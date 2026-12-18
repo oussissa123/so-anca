@@ -1,28 +1,33 @@
 import pyotp
 
 from app.models import Consent, OtpChallenge, User
-from app.security import decrypt_phone
-from app.services import sms
+from app.services import mailer
 
 
-def test_otp_flow_creates_user_with_encrypted_phone(client, db):
-    r = client.post("/api/v1/auth/otp/request", json={"phone": "70 11 22 33"})
+def test_email_code_flow_creates_user(client, db):
+    r = client.post("/api/v1/auth/otp/request", json={"email": "  Awa.Gao@Exemple.org "})
     assert r.status_code == 200
     body = r.json()
     assert body["is_new"] is True
-    assert sms.SENT[-1] == ("+22370112233", body["dev_code"])
+    assert mailer.SENT[-1] == ("awa.gao@exemple.org", body["dev_code"])
     r = client.post("/api/v1/auth/otp/verify", json={"challenge_id": body["challenge_id"], "code": body["dev_code"]})
     assert r.status_code == 200
     tok = r.json()
-    assert tok["is_new"] and tok["refresh_token"] and tok["expires_in"] == 900
+    assert tok["is_new"] and tok["refresh_token"] and tok["expires_in"] == 900 and tok["profile_done"] is False
     u = db.query(User).one()
-    assert u.phone_hash and "70112233" not in (u.phone_hash or "")
-    assert decrypt_phone(u.phone_enc) == "+22370112233"
-    assert db.query(OtpChallenge).one().phone_enc == ""  # minimisation
+    assert u.email == "awa.gao@exemple.org" and u.phone_enc is None
+    ch = db.query(OtpChallenge).one()
+    assert ch.email_enc == "" and "awa" not in ch.email_hash  # minimisation
+    # reconnexion avec la même adresse : même compte
+    body = client.post("/api/v1/auth/otp/request", json={"email": "awa.gao@exemple.org"}).json()
+    assert body["is_new"] is False
+    r = client.post("/api/v1/auth/otp/verify", json={"challenge_id": body["challenge_id"], "code": body["dev_code"]})
+    assert r.json()["is_new"] is False and r.json()["user_id"] == str(u.id)
+    assert db.query(User).count() == 1
 
 
 def test_otp_wrong_code_and_attempt_limit(client):
-    body = client.post("/api/v1/auth/otp/request", json={"phone": "+22371000001"}).json()
+    body = client.post("/api/v1/auth/otp/request", json={"email": "essais@exemple.org"}).json()
     wrong = "000000" if body["dev_code"] != "000000" else "111111"
     for _ in range(5):
         r = client.post("/api/v1/auth/otp/verify", json={"challenge_id": body["challenge_id"], "code": wrong})
@@ -33,16 +38,76 @@ def test_otp_wrong_code_and_attempt_limit(client):
     assert r.status_code == 429
 
 
-def test_otp_rate_limit_per_phone(client):
+def test_otp_rate_limit_per_email(client):
     for _ in range(3):
-        assert client.post("/api/v1/auth/otp/request", json={"phone": "+22371000002"}).status_code == 200
-    r = client.post("/api/v1/auth/otp/request", json={"phone": "+22371000002"})
+        assert client.post("/api/v1/auth/otp/request", json={"email": "limite@exemple.org"}).status_code == 200
+    r = client.post("/api/v1/auth/otp/request", json={"email": "LIMITE@exemple.org"})
     assert r.status_code == 429 and r.json()["code"] == "too_many_requests"
 
 
-def test_invalid_phone(client):
-    r = client.post("/api/v1/auth/otp/request", json={"phone": "abcdefgh"})
-    assert r.status_code == 422
+def test_invalid_email(client):
+    r = client.post("/api/v1/auth/otp/request", json={"email": "pas-un-email"})
+    assert r.status_code == 422 and r.json()["code"] == "invalid_email"
+
+
+def test_phone_required_and_validated_for_country(make_user):
+    api = make_user(profile=False)
+    base = {
+        "pseudonym": "moussa_k",
+        "variety": "gao",
+        "region": "Gao",
+        "country": "ML",
+        "native_lang": "ses",
+        "level_fra": 3,
+        "level_ses": 5,
+    }
+    # sans téléphone, le profil n'est pas complet
+    assert api.patch("/me", base).json()["profile_done"] is False
+    # numéro trop court pour le Mali
+    r = api.patch("/me", {"phone_country": "ML", "phone": "7011223"})
+    assert r.status_code == 422 and r.json()["code"] == "invalid_phone"
+    # numéro français alors que le pays choisi est le Mali
+    assert api.patch("/me", {"phone_country": "ML", "phone": "+33612345678"}).status_code == 422
+    # pays inconnu
+    assert api.patch("/me", {"phone_country": "XX", "phone": "70112233"}).status_code == 422
+    # numéro sans pays
+    assert api.patch("/me", {"phone": "70112233"}).status_code == 422
+    me = api.patch("/me", {"phone_country": "FR", "phone": "06 12 34 56 78"}).json()
+    assert me["profile_done"] is True and me["phone_country"] == "FR" and me["phone_masked"].startswith("+336")
+    me = api.patch("/me", {"phone_country": "ML", "phone": "70 11 22 33"}).json()
+    assert me["phone_masked"].startswith("+223") and me["phone_country"] == "ML"
+
+
+def test_shared_phone_is_flagged_not_rejected(make_user, db):
+    from app.models import ModerationFlag
+
+    a = make_user(profile=False)
+    b = make_user(profile=False)
+    assert a.patch("/me", {"phone_country": "ML", "phone": "76000001"}).status_code == 200
+    assert b.patch("/me", {"phone_country": "ML", "phone": "+223 76 00 00 01"}).status_code == 200
+    assert db.query(ModerationFlag).filter_by(kind="shared_phone").count() == 1
+
+
+def test_native_language_and_origin(make_user):
+    api = make_user()
+    me = api.patch(
+        "/me",
+        {
+            "native_lang": "khq",
+            "origin": {
+                "country": "ml",
+                "region": "Tombouctou",
+                "cercle": "Goundam",
+                "commune": " Tonka ",
+                "village": "",
+            },
+        },
+    ).json()
+    assert me["native_lang"] == "khq"
+    assert me["origin"] == {"country": "ML", "region": "Tombouctou", "cercle": "Goundam", "commune": "Tonka"}
+    assert api.patch("/me", {"origin": None}).json()["origin"] == {}
+    assert api.patch("/me", {"origin": {"country": "Mali"}}).status_code == 422
+    assert api.patch("/me", {"country": "Mali"}).status_code == 422
 
 
 def test_refresh_rotation_and_reuse_detection(client, make_user):
@@ -76,14 +141,17 @@ def test_profile_and_pseudonym_uniqueness(make_user):
             "pseudonym": "nouveau_nom",
             "variety": "zarma",
             "region": "Niamey",
-            "country": "Niger",
+            "country": "NE",
+            "phone_country": "NE",
+            "phone": "90 12 34 56",
+            "native_lang": "dje",
             "level_fra": 3,
             "level_ses": 4,
             "age_range": "25-34",
         },
     )
     me = r.json()
-    assert me["profile_done"] and me["pseudonym"] == "nouveau_nom" and me["phone_masked"].startswith("+223")
+    assert me["profile_done"] and me["pseudonym"] == "nouveau_nom" and me["phone_masked"].startswith("+227")
 
 
 def test_consents_recorded_with_version(make_user, db):
@@ -110,7 +178,13 @@ def test_delete_account_anonymizes(make_user, db):
     assert api.delete("/me").json() == {"ok": True}
     u = db.get(User, __import__("uuid").UUID(api.user_id))
     db.refresh(u)
-    assert u.status == "deleted" and u.pseudonym.startswith("anonyme-") and u.phone_hash is None and u.phone_enc is None
+    assert (
+        u.status == "deleted"
+        and u.pseudonym.startswith("anonyme-")
+        and u.phone_hash is None
+        and u.phone_enc is None
+        and u.email is None
+    )
     assert all(c.revoked_at for c in db.query(Consent).filter_by(user_id=u.id))
     assert api.get("/me").status_code == 401
 

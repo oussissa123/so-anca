@@ -98,7 +98,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/login',
-        pageBuilder: (_, s) => fade(const PhoneScreen(), s),
+        pageBuilder: (_, s) => fade(const EmailScreen(), s),
       ),
       GoRoute(
         path: '/otp',

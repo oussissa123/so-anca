@@ -156,9 +156,9 @@ class SessionController extends Notifier<SessionState> {
     return id;
   }
 
-  Future<Map<String, dynamic>> requestOtp(String phone) async =>
+  Future<Map<String, dynamic>> requestOtp(String email) async =>
       Map<String, dynamic>.from(
-        await _api.postPublic('/auth/otp/request', {'phone': phone}),
+        await _api.postPublic('/auth/otp/request', {'email': email}),
       );
 
   Future<void> verifyOtp(String challengeId, String code) async {

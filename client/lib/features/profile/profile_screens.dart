@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/config.dart';
+import '../../core/countries.dart';
 import '../../core/l10n.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
@@ -184,7 +185,7 @@ class ProfileScreen extends ConsumerWidget {
                         Text(
                           [
                             me.region,
-                            me.country,
+                            me.country == null ? null : countryName(me.country),
                           ].whereType<String>().join(' · '),
                           style: const TextStyle(color: Colors.white70),
                         ),

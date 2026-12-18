@@ -116,13 +116,16 @@ def admin_user_view(db: Session, u: User, detail: bool = False) -> dict:
         "variety": u.variety,
         "region": u.region,
         "country": u.country,
+        "native_lang": u.native_lang,
         "created_at": iso(u.created_at),
         "last_active_at": iso(u.last_active_at),
         "has_password": bool(u.password_hash),
     }
     if detail:
         out["phone_masked"] = mask_phone(decrypt_phone(u.phone_enc)) if u.phone_enc else None
+        out["phone_country"] = u.phone_country
         out["email"] = u.email
+        out["origin"] = u.origin or {}
         out["lang_levels"] = u.lang_levels
         out["age_range"] = u.age_range
         out["credit_opt_in"] = u.credit_opt_in

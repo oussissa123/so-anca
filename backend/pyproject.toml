@@ -12,6 +12,7 @@ dependencies = [
     "fpdf2>=2.9.0",
     "httpx>=0.29.0",
     "packaging>=26.4",
+    "phonenumbers>=9.0.45",
     "psycopg[binary]>=3.3.10",
     "pydantic>=2",
     "pydantic-settings>=2.16.4",

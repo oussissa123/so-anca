@@ -18,6 +18,7 @@ from ..models import (
     Consent,
     ControlItem,
     Device,
+    ModerationFlag,
     Notification,
     Pair,
     RefreshToken,
@@ -26,7 +27,7 @@ from ..models import (
     User,
 )
 from ..schemas import ConsentsIn, DeviceIn, EntryTestIn, ProfileIn
-from ..security import decrypt_phone, mask_phone
+from ..security import decrypt_phone, encrypt_phone, mask_phone, normalize_phone, phone_hash
 from ..services import attestation, audit, distribution, gamification, reliability, settings_store
 
 router = APIRouter(tags=["me"])
@@ -48,11 +49,14 @@ def user_view(db: Session, u: User) -> dict:
         "id": str(u.id),
         "pseudonym": None if u.pseudonym.startswith("tmp-") else u.pseudonym,
         "phone_masked": phone,
+        "phone_country": u.phone_country,
         "email": u.email,
         "roles": u.roles,
         "variety": u.variety,
         "region": u.region,
         "country": u.country,
+        "native_lang": u.native_lang,
+        "origin": u.origin or {},
         "level_fra": (u.lang_levels or {}).get("fra"),
         "level_ses": (u.lang_levels or {}).get("ses"),
         "age_range": u.age_range,
@@ -94,7 +98,27 @@ def patch_me(body: ProfileIn, user: User = Depends(current_user), db: Session = 
         if db.scalar(select(User.id).where(func.lower(User.pseudonym) == p.lower(), User.id != user.id)):
             raise ApiError(409, "pseudonym_taken", "Ce pseudonyme est déjà pris.")
         user.pseudonym = p
-    for key in ("email", "variety", "region", "country", "age_range", "credit_opt_in", "ui_lang", "notify_prefs"):
+    if "phone" in data or "phone_country" in data:
+        country = data.get("phone_country") or user.phone_country
+        raw = data.get("phone")
+        if raw is None and user.phone_enc:
+            raw = decrypt_phone(user.phone_enc)
+        if not raw or not country:
+            raise ApiError(422, "invalid_phone", "Choisissez le pays puis saisissez le numéro de téléphone.")
+        try:
+            phone = normalize_phone(raw, country)
+        except ValueError:
+            raise ApiError(422, "invalid_phone", "Numéro de téléphone invalide pour le pays choisi.") from None
+        ph = phone_hash(phone)
+        if ph != user.phone_hash:
+            # SEC-11 : numéro non vérifié, donc non unique ; un numéro partagé est signalé à la modération
+            shared = db.scalar(select(func.count()).select_from(User).where(User.phone_hash == ph, User.id != user.id))
+            if shared:
+                db.add(ModerationFlag(user_id=user.id, kind="shared_phone", detail={"other_accounts": shared}))
+        user.phone_hash, user.phone_enc, user.phone_country = ph, encrypt_phone(phone), country
+    if "origin" in data:
+        user.origin = {k: v for k, v in (data["origin"] or {}).items() if v}
+    for key in ("variety", "region", "country", "native_lang", "age_range", "credit_opt_in", "ui_lang", "notify_prefs"):
         if key in data:
             setattr(user, key, data[key])
     levels = dict(user.lang_levels or {})
@@ -108,6 +132,8 @@ def patch_me(body: ProfileIn, user: User = Depends(current_user), db: Session = 
         and user.variety
         and user.region
         and user.country
+        and user.native_lang
+        and user.phone_enc
         and levels.get("fra")
         and levels.get("ses")
     ):
@@ -161,7 +187,9 @@ def anonymize(db: Session, user: User, actor_id=None, reason: str = "user_reques
     user.pseudonym = f"anonyme-{uuid7().hex[-8:]}"
     user.phone_hash = None
     user.phone_enc = None
+    user.phone_country = None
     user.email = None
+    user.origin = {}
     user.region = None
     user.age_range = None
     user.password_hash = None

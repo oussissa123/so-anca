@@ -1,4 +1,4 @@
-"""Sécurité : hachage et chiffrement du téléphone, OTP, JWT, mots de passe, TOTP (§ 9)."""
+"""Sécurité : e-mail et code de connexion, validation et chiffrement du téléphone, JWT, mots de passe, TOTP (§ 9)."""
 
 import base64
 import hashlib
@@ -10,22 +10,45 @@ import time
 import uuid
 
 import jwt
+import phonenumbers
 import pyotp
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .config import get_settings
 
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-def normalize_phone(raw: str) -> str:
-    """Normalise en E.164 approximatif ; un numéro malien à 8 chiffres reçoit +223."""
-    digits = re.sub(r"[^\d+]", "", raw or "")
-    if digits.startswith("00"):
-        digits = "+" + digits[2:]
-    if not digits.startswith("+"):
-        digits = "+223" + digits if len(digits) == 8 else "+" + digits
-    if not re.fullmatch(r"\+\d{8,15}", digits):
+
+def normalize_email(raw: str) -> str:
+    """Adresse e-mail en minuscules, sans espaces ; lève ValueError si elle est mal formée."""
+    email = (raw or "").strip().lower()
+    if len(email) > 200 or not EMAIL_RE.match(email):
+        raise ValueError("invalid_email")
+    return email
+
+
+def email_hash(email: str) -> str:
+    """Empreinte HMAC de l'e-mail (limitation de débit des codes sans stocker l'adresse en clair)."""
+    s = get_settings()
+    return hmac.new(s.phone_pepper.encode(), f"email:{email}".encode(), hashlib.sha256).hexdigest()
+
+
+def normalize_phone(raw: str, country: str) -> str:
+    """Valide un numéro pour le pays choisi (code ISO 3166-1 alpha-2) et le renvoie en E.164.
+
+    Le numéro n'est pas vérifié (pas de SMS) : on s'assure seulement qu'il est plausible pour ce pays
+    (indicatif, longueur, plages attribuées). Un numéro saisi au format international doit appartenir au pays choisi.
+    """
+    region = (country or "").strip().upper()
+    if region not in phonenumbers.SUPPORTED_REGIONS:
+        raise ValueError("invalid_country")
+    try:
+        num = phonenumbers.parse(raw or "", region)
+    except phonenumbers.NumberParseException:
+        raise ValueError("invalid_phone") from None
+    if not phonenumbers.is_valid_number_for_region(num, region):
         raise ValueError("invalid_phone")
-    return digits
+    return phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.E164)
 
 
 def phone_hash(phone: str) -> str:
@@ -40,15 +63,23 @@ def _aes() -> AESGCM:
     return AESGCM(key)
 
 
-def encrypt_phone(phone: str) -> str:
+def encrypt_phone(phone: str, aad: bytes = b"phone") -> str:
     nonce = os.urandom(12)
-    ct = _aes().encrypt(nonce, phone.encode(), b"phone")
+    ct = _aes().encrypt(nonce, phone.encode(), aad)
     return base64.b64encode(nonce + ct).decode()
 
 
-def decrypt_phone(token: str) -> str:
+def decrypt_phone(token: str, aad: bytes = b"phone") -> str:
     raw = base64.b64decode(token)
-    return _aes().decrypt(raw[:12], raw[12:], b"phone").decode()
+    return _aes().decrypt(raw[:12], raw[12:], aad).decode()
+
+
+def encrypt_email(email: str) -> str:
+    return encrypt_phone(email, b"email")
+
+
+def decrypt_email(token: str) -> str:
+    return decrypt_phone(token, b"email")
 
 
 def mask_phone(phone: str) -> str:

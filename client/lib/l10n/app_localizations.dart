@@ -260,41 +260,47 @@ abstract class AppLocalizations {
   /// **'J\'ai déjà un compte'**
   String get welcomeHaveAccount;
 
-  /// No description provided for @phoneTitle.
+  /// No description provided for @emailTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Votre numéro de téléphone'**
-  String get phoneTitle;
+  /// **'Votre adresse e-mail'**
+  String get emailTitle;
 
-  /// No description provided for @phoneSubtitle.
+  /// No description provided for @emailSubtitle.
   ///
   /// In fr, this message translates to:
-  /// **'Nous vous envoyons un code par SMS. Votre numéro reste privé et chiffré.'**
-  String get phoneSubtitle;
+  /// **'Nous vous envoyons un code de connexion par e-mail. Aucun mot de passe à retenir.'**
+  String get emailSubtitle;
 
-  /// No description provided for @phoneLabel.
+  /// No description provided for @emailLabel.
   ///
   /// In fr, this message translates to:
-  /// **'Numéro de téléphone'**
-  String get phoneLabel;
+  /// **'Adresse e-mail'**
+  String get emailLabel;
 
-  /// No description provided for @phoneHint.
+  /// No description provided for @emailHint.
   ///
   /// In fr, this message translates to:
-  /// **'Ex. 70 12 34 56 ou +33 6 12 34 56 78'**
-  String get phoneHint;
+  /// **'Ex. awa.maiga@exemple.org'**
+  String get emailHint;
 
-  /// No description provided for @phoneEmailNote.
+  /// No description provided for @emailInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse e-mail non valide'**
+  String get emailInvalid;
+
+  /// No description provided for @loginNote.
   ///
   /// In fr, this message translates to:
   /// **'Aucune pièce d\'identité n\'est demandée.'**
-  String get phoneEmailNote;
+  String get loginNote;
 
-  /// No description provided for @phoneSendCode.
+  /// No description provided for @emailSendCode.
   ///
   /// In fr, this message translates to:
   /// **'Recevoir le code'**
-  String get phoneSendCode;
+  String get emailSendCode;
 
   /// No description provided for @otpTitle.
   ///
@@ -305,8 +311,8 @@ abstract class AppLocalizations {
   /// No description provided for @otpSubtitle.
   ///
   /// In fr, this message translates to:
-  /// **'Entrez le code à 6 chiffres envoyé au {phone}.'**
-  String otpSubtitle(String phone);
+  /// **'Entrez le code à 6 chiffres envoyé à {email}. Pensez à regarder dans les courriers indésirables.'**
+  String otpSubtitle(String email);
 
   /// No description provided for @otpResend.
   ///
@@ -427,6 +433,156 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Pays de résidence'**
   String get countryLabel;
+
+  /// No description provided for @countrySearch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher un pays'**
+  String get countrySearch;
+
+  /// No description provided for @countryChoose.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un pays'**
+  String get countryChoose;
+
+  /// No description provided for @loginEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'E-mail de connexion'**
+  String get loginEmail;
+
+  /// No description provided for @phoneCountryLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pays du numéro'**
+  String get phoneCountryLabel;
+
+  /// No description provided for @phoneLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro de téléphone'**
+  String get phoneLabel;
+
+  /// No description provided for @phoneHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Obligatoire. Il n\'est pas vérifié : aucun SMS n\'est envoyé.'**
+  String get phoneHelp;
+
+  /// No description provided for @phoneInvalidFor.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro non valide pour : {country}'**
+  String phoneInvalidFor(String country);
+
+  /// No description provided for @nativeLangLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Langue natale'**
+  String get nativeLangLabel;
+
+  /// No description provided for @nativeLang_ses.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sonray de Gao (koyraboro senni)'**
+  String get nativeLang_ses;
+
+  /// No description provided for @nativeLang_khq.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sonray de Tombouctou (koyra chiini)'**
+  String get nativeLang_khq;
+
+  /// No description provided for @nativeLang_dje.
+  ///
+  /// In fr, this message translates to:
+  /// **'Zarma'**
+  String get nativeLang_dje;
+
+  /// No description provided for @nativeLang_bam.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bambara'**
+  String get nativeLang_bam;
+
+  /// No description provided for @nativeLang_ffm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Peul (fulfulde)'**
+  String get nativeLang_ffm;
+
+  /// No description provided for @nativeLang_taq.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tamasheq'**
+  String get nativeLang_taq;
+
+  /// No description provided for @nativeLang_ara.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arabe'**
+  String get nativeLang_ara;
+
+  /// No description provided for @nativeLang_fra.
+  ///
+  /// In fr, this message translates to:
+  /// **'Français'**
+  String get nativeLang_fra;
+
+  /// No description provided for @nativeLangOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre'**
+  String get nativeLangOther;
+
+  /// No description provided for @nativeLangOtherHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Précisez votre langue natale'**
+  String get nativeLangOtherHint;
+
+  /// No description provided for @originTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Origine'**
+  String get originTitle;
+
+  /// No description provided for @originHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'D\'où êtes-vous originaire ? Tous ces champs sont facultatifs.'**
+  String get originHelp;
+
+  /// No description provided for @originCountry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pays d\'origine'**
+  String get originCountry;
+
+  /// No description provided for @originRegion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Région'**
+  String get originRegion;
+
+  /// No description provided for @originCercle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Département / cercle'**
+  String get originCercle;
+
+  /// No description provided for @originCommune.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commune'**
+  String get originCommune;
+
+  /// No description provided for @originVillage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Village'**
+  String get originVillage;
 
   /// No description provided for @levelFra.
   ///

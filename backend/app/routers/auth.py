@@ -1,4 +1,4 @@
-"""Authentification OTP SMS (F-INS-01, SEC-02) et back-office mot de passe + TOTP (SEC-03)."""
+"""Authentification par code à usage unique envoyé par e-mail (F-INS-01, SEC-02) et back-office mot de passe + TOTP (SEC-03)."""
 
 import uuid
 from datetime import timedelta
@@ -16,17 +16,18 @@ from ..models import Device, ModerationFlag, OtpChallenge, RefreshToken, User
 from ..schemas import BackofficeLogin, OtpRequest, OtpVerify, RefreshIn
 from ..security import (
     create_access_token,
-    encrypt_phone,
+    decrypt_email,
+    email_hash,
+    encrypt_email,
     new_otp_code,
     new_refresh_token,
-    normalize_phone,
+    normalize_email,
     otp_code_hash,
-    phone_hash,
     sha256,
     verify_password,
     verify_totp,
 )
-from ..services import audit, sms
+from ..services import audit, mailer
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -58,17 +59,17 @@ def issue_tokens(
 def otp_request(body: OtpRequest, request: Request, db: Session = Depends(get_db)):
     s = get_settings()
     try:
-        phone = normalize_phone(body.phone)
+        email = normalize_email(body.email)
     except ValueError:
-        raise ApiError(422, "invalid_phone", "Numéro de téléphone invalide.") from None
-    ph = phone_hash(phone)
+        raise ApiError(422, "invalid_email", "Adresse e-mail invalide.") from None
+    eh = email_hash(email)
     ip = _ip(request)
     since = utcnow() - timedelta(seconds=s.otp_window_seconds)
-    by_phone = (
+    by_email = (
         db.scalar(
             select(func.count())
             .select_from(OtpChallenge)
-            .where(OtpChallenge.phone_hash == ph, OtpChallenge.created_at >= since)
+            .where(OtpChallenge.email_hash == eh, OtpChallenge.created_at >= since)
         )
         or 0
     )
@@ -80,7 +81,7 @@ def otp_request(body: OtpRequest, request: Request, db: Session = Depends(get_db
         )
         or 0
     )
-    if by_phone >= s.otp_max_per_phone or by_ip >= s.otp_max_per_ip:
+    if by_email >= s.otp_max_per_email or by_ip >= s.otp_max_per_ip:
         raise ApiError(
             429,
             "too_many_requests",
@@ -90,8 +91,8 @@ def otp_request(body: OtpRequest, request: Request, db: Session = Depends(get_db
     code = new_otp_code()
     ch = OtpChallenge(
         id=uuid7(),
-        phone_hash=ph,
-        phone_enc=encrypt_phone(phone),
+        email_hash=eh,
+        email_enc=encrypt_email(email),
         code_hash="",
         ip=ip,
         expires_at=utcnow() + timedelta(seconds=s.otp_ttl_seconds),
@@ -99,12 +100,12 @@ def otp_request(body: OtpRequest, request: Request, db: Session = Depends(get_db
     ch.code_hash = otp_code_hash(ch.id, code)
     db.add(ch)
     db.commit()
-    if not sms.send_otp(phone, code):
-        raise ApiError(502, "sms_failed", "L'envoi du SMS a échoué. Réessayez.")
+    if not mailer.send_otp(email, code):
+        raise ApiError(502, "email_failed", "L'envoi de l'e-mail a échoué. Réessayez.")
     out = {
         "challenge_id": str(ch.id),
         "expires_in": s.otp_ttl_seconds,
-        "is_new": db.scalar(select(User.id).where(User.phone_hash == ph)) is None,
+        "is_new": db.scalar(select(User.id).where(User.email == email)) is None,
     }
     if s.otp_debug_return_code and not s.is_prod:
         out["dev_code"] = code
@@ -126,14 +127,12 @@ def otp_verify(body: OtpVerify, request: Request, db: Session = Depends(get_db))
         db.commit()
         raise ApiError(400, "wrong_code", "Code incorrect.", attempts_left=s.otp_max_attempts - ch.attempts)
     ch.consumed_at = utcnow()
-    phone_enc = ch.phone_enc
-    ch.phone_enc = ""  # minimisation : le défi ne garde pas le numéro
-    user = db.scalar(select(User).where(User.phone_hash == ch.phone_hash))
+    email = decrypt_email(ch.email_enc)
+    ch.email_enc = ""  # minimisation : le défi ne garde pas l'adresse
+    user = db.scalar(select(User).where(User.email == email))
     is_new = user is None
     if user is None:
-        user = User(
-            pseudonym=f"tmp-{uuid7().hex[:10]}", phone_hash=ch.phone_hash, phone_enc=phone_enc, roles=["contributor"]
-        )
+        user = User(pseudonym=f"tmp-{uuid7().hex[-10:]}", email=email, roles=["contributor"])
         db.add(user)
         db.flush()
     if user.status == "deleted":
@@ -207,7 +206,7 @@ def backoffice_login(body: BackofficeLogin, request: Request, db: Session = Depe
         ip = _ip(request)
         if ip not in {x.strip() for x in s.backoffice_ip_allowlist.split(",")}:
             raise ApiError(403, "ip_not_allowed")
-    user = db.scalar(select(User).where(or_(User.pseudonym == body.login, User.email == body.login)))
+    user = db.scalar(select(User).where(or_(User.pseudonym == body.login, User.email == body.login.strip().lower())))
     if user is None or not verify_password(body.password, user.password_hash):
         raise ApiError(401, "bad_credentials", "Identifiant ou mot de passe incorrect.")
     if not (set(user.roles or []) & BACKOFFICE_ROLES):

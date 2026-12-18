@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/countries.dart';
 import '../../core/theme.dart';
 import '../bo_core.dart';
 
@@ -429,7 +430,13 @@ class _UserDialogState extends ConsumerState<_UserDialog> {
                                   style: Theme.of(context).textTheme.titleLarge,
                                 ),
                                 Text(
-                                  '${u['phone_masked'] ?? 'pas de téléphone'} · ${u['email'] ?? 'pas d\'e-mail'} · ${varietyLabels[u['variety']] ?? '—'}, ${u['region'] ?? '—'} (${u['country'] ?? '—'})',
+                                  '${u['email'] ?? 'pas d\'e-mail'} · ${u['phone_masked'] ?? 'pas de téléphone'}${u['phone_country'] != null ? ' (${countryName(u['phone_country'])})' : ''} · ${varietyLabels[u['variety']] ?? '—'}, ${u['region'] ?? '—'} (${u['country'] == null ? '—' : countryName(u['country'])})',
+                                  style: const TextStyle(
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                                Text(
+                                  'Langue natale : ${u['native_lang'] ?? '—'} · Origine : ${_originText(u['origin'])}',
                                   style: const TextStyle(
                                     color: AppColors.muted,
                                   ),
@@ -847,4 +854,16 @@ class _UserDialogState extends ConsumerState<_UserDialog> {
       ],
     );
   }
+}
+
+String _originText(dynamic origin) {
+  final o = Map<String, dynamic>.from(origin ?? const {});
+  final parts = [
+    o['village'],
+    o['commune'],
+    o['cercle'],
+    o['region'],
+    if (o['country'] != null) countryName(o['country']),
+  ].whereType<String>().where((s) => s.isNotEmpty).toList();
+  return parts.isEmpty ? '—' : parts.join(', ');
 }

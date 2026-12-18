@@ -13,7 +13,7 @@ PSEUDO_RE = re.compile(r"^[A-Za-z0-9_.\-]{3,30}$")
 
 
 class OtpRequest(BaseModel):
-    phone: str = Field(min_length=6, max_length=24)
+    email: str = Field(min_length=5, max_length=200)
 
 
 class OtpVerify(BaseModel):
@@ -33,12 +33,48 @@ class BackofficeLogin(BaseModel):
     totp: str | None = None
 
 
+def _country_code(v: str | None) -> str | None:
+    """Code pays ISO 3166-1 alpha-2 (ML, NE, FR…)."""
+    import phonenumbers
+
+    if v is None or v == "":
+        return None
+    code = v.strip().upper()
+    if code not in phonenumbers.SUPPORTED_REGIONS:
+        raise ValueError("Pays invalide (code ISO à 2 lettres attendu)")
+    return code
+
+
+class OriginIn(BaseModel):
+    """Origine (facultative) : pays, région, département/cercle, commune, village."""
+
+    country: str | None = None
+    region: str | None = Field(default=None, max_length=80)
+    cercle: str | None = Field(default=None, max_length=80)
+    commune: str | None = Field(default=None, max_length=80)
+    village: str | None = Field(default=None, max_length=80)
+
+    @field_validator("country")
+    @classmethod
+    def _country(cls, v):
+        return _country_code(v)
+
+    @field_validator("region", "cercle", "commune", "village")
+    @classmethod
+    def _strip(cls, v):
+        return (v or "").strip() or None
+
+
 class ProfileIn(BaseModel):
     pseudonym: str | None = None
-    email: str | None = Field(default=None, max_length=200)
+    # Téléphone obligatoire, non vérifié : validé selon le pays choisi (phone_country)
+    phone: str | None = Field(default=None, max_length=30)
+    phone_country: str | None = None
     variety: Literal["gao", "tombouctou", "zarma", "other"] | None = None
     region: str | None = Field(default=None, max_length=80)
-    country: str | None = Field(default=None, max_length=80)
+    country: str | None = None  # pays de résidence (ISO alpha-2)
+    native_lang: str | None = Field(default=None, max_length=80)
+    origin: OriginIn | None = None
     level_fra: int | None = Field(default=None, ge=1, le=5)
     level_ses: int | None = Field(default=None, ge=1, le=5)
     age_range: str | None = None
@@ -60,12 +96,15 @@ class ProfileIn(BaseModel):
             raise ValueError("Tranche d'âge invalide")
         return v
 
-    @field_validator("email")
+    @field_validator("country", "phone_country")
     @classmethod
-    def _email(cls, v):
-        if v and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", v):
-            raise ValueError("E-mail invalide")
-        return v or None
+    def _country(cls, v):
+        return _country_code(v)
+
+    @field_validator("native_lang")
+    @classmethod
+    def _native(cls, v):
+        return (v or "").strip() or None
 
 
 class ConsentIn(BaseModel):

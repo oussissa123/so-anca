@@ -83,6 +83,10 @@ class Me {
   String? get variety => raw['variety'] as String?;
   String? get region => raw['region'] as String?;
   String? get country => raw['country'] as String?;
+  String? get phoneCountry => raw['phone_country'] as String?;
+  String? get nativeLang => raw['native_lang'] as String?;
+  Map<String, dynamic> get origin =>
+      Map<String, dynamic>.from(raw['origin'] ?? const {});
   int? get levelFra => raw['level_fra'] as int?;
   int? get levelSes => raw['level_ses'] as int?;
   String? get ageRange => raw['age_range'] as String?;

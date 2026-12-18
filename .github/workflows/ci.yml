@@ -246,7 +246,8 @@ jobs:
           GSF_EXPORT_SALT: ${{ secrets.GSF_EXPORT_SALT }}
           MINIO_ROOT_USER: ${{ vars.MINIO_ROOT_USER || 'gsfminio' }}
           MINIO_ROOT_PASSWORD: ${{ secrets.MINIO_ROOT_PASSWORD }}
-          GSF_SMS_HTTP_TOKEN: ${{ secrets.GSF_SMS_HTTP_TOKEN }}
+          GSF_SMTP_PASSWORD: ${{ secrets.GSF_SMTP_PASSWORD }}
+          GSF_MAIL_FROM: ${{ vars.GSF_MAIL_FROM || 'Sonanca <no-reply@sonanca.oussissa.com>' }}
           GSF_SENTRY_DSN: ${{ secrets.GSF_SENTRY_DSN }}
         run: |
           for v in POSTGRES_PASSWORD GSF_JWT_SECRET GSF_PHONE_PEPPER GSF_PHONE_KEY_B64 GSF_EXPORT_SALT MINIO_ROOT_PASSWORD; do
@@ -263,9 +264,13 @@ jobs:
           GSF_PHONE_KEY_B64=${GSF_PHONE_KEY_B64}
           GSF_EXPORT_SALT=${GSF_EXPORT_SALT}
           GSF_OTP_DEBUG_RETURN_CODE=${{ vars.GSF_OTP_DEBUG_RETURN_CODE || 'true' }}
-          GSF_SMS_PROVIDER=${{ vars.GSF_SMS_PROVIDER || 'console' }}
-          GSF_SMS_HTTP_URL=${{ vars.GSF_SMS_HTTP_URL }}
-          GSF_SMS_HTTP_TOKEN=${GSF_SMS_HTTP_TOKEN}
+          GSF_EMAIL_PROVIDER=${{ vars.GSF_EMAIL_PROVIDER || (vars.GSF_SMTP_HOST && 'smtp') || 'console' }}
+          GSF_SMTP_HOST=${{ vars.GSF_SMTP_HOST }}
+          GSF_SMTP_PORT=${{ vars.GSF_SMTP_PORT || '587' }}
+          GSF_SMTP_USER=${{ vars.GSF_SMTP_USER }}
+          GSF_SMTP_PASSWORD='${GSF_SMTP_PASSWORD}'
+          GSF_SMTP_SECURITY=${{ vars.GSF_SMTP_SECURITY || 'starttls' }}
+          GSF_MAIL_FROM='${GSF_MAIL_FROM}'
           GSF_CORS_ORIGINS=${{ vars.GSF_CORS_ORIGINS || '*' }}
           GSF_BACKOFFICE_IP_ALLOWLIST=${{ vars.GSF_BACKOFFICE_IP_ALLOWLIST }}
           GSF_SENTRY_DSN=${GSF_SENTRY_DSN}

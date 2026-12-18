@@ -23,16 +23,20 @@ class Settings(BaseSettings):
     refresh_token_days: int = 30
     backoffice_token_minutes: int = 60
 
-    # OTP (SEC-02)
+    # Code de connexion à usage unique, envoyé par e-mail (SEC-02)
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5
-    otp_max_per_phone: int = 3  # par fenêtre
+    otp_max_per_email: int = 3  # par fenêtre
     otp_max_per_ip: int = 20
     otp_window_seconds: int = 600
     otp_debug_return_code: bool = True  # renvoie le code dans la réponse (dev uniquement)
-    sms_provider: str = "console"  # console | http
-    sms_http_url: str = ""
-    sms_http_token: str = ""
+    email_provider: str = "console"  # console | smtp
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_security: str = "starttls"  # starttls | ssl | none
+    mail_from: str = "Sonanca <no-reply@sonanca.oussissa.com>"
 
     backoffice_totp_required: bool = True
     backoffice_ip_allowlist: str = ""  # liste séparée par des virgules, vide = pas de filtre

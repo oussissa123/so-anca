@@ -70,10 +70,10 @@ class Api:
 _counter = {"n": 0}
 
 
-def login(client, phone=None, profile=True, validator=False, device_id=None):
+def login(client, email=None, profile=True, validator=False, device_id=None):
     _counter["n"] += 1
-    phone = phone or f"+2237{_counter['n']:07d}"
-    r = client.post("/api/v1/auth/otp/request", json={"phone": phone})
+    email = email or f"user{_counter['n']}@exemple.org"
+    r = client.post("/api/v1/auth/otp/request", json={"email": email})
     assert r.status_code == 200, r.text
     body = r.json()
     r = client.post(
@@ -91,7 +91,10 @@ def login(client, phone=None, profile=True, validator=False, device_id=None):
                 "pseudonym": f"user{_counter['n']}",
                 "variety": "gao",
                 "region": "Gao",
-                "country": "Mali",
+                "country": "ML",
+                "phone_country": "ML",
+                "phone": f"7{_counter['n']:07d}",
+                "native_lang": "ses",
                 "level_fra": 4,
                 "level_ses": 5,
             },
