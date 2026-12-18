@@ -99,16 +99,24 @@ Serveur `ovh.oussissa.com` (Ubuntu, Docker + Compose) : le nginx du serveur fait
 (`deploy/recette/nginx/`, certificats Let's Encrypt renouvelés par `certbot.timer`). La CI se connecte avec
 l'utilisateur `deploy` (groupe `docker`, sans sudo), dont `~/.ssh/authorized_keys` ne contient que la clé de la CI.
 
+**Connexion en recette** : les codes sont envoyés par e-mail via **Resend** (`smtp.resend.com:587`, STARTTLS,
+utilisateur `resend`, expéditeur `Sonanca <no-reply@oussissa.com>` — le domaine `oussissa.com` doit rester
+vérifié chez Resend). `GSF_OTP_DEBUG_RETURN_CODE=false` : le code n'est **plus affiché à l'écran**, il faut donc
+avoir accès à la boîte mail utilisée. Pour un test d'envoi sans vraie boîte : adresse `delivered@resend.dev`.
+Les anciens comptes créés par téléphone ne peuvent plus se connecter (réinscription par e-mail).
+Pour réafficher temporairement le code : variable `GSF_OTP_DEBUG_RETURN_CODE=true` puis relancer le job
+`deploy-recette` (attention : sans la variable, la CI prend `true` par défaut).
+
 Configuration de l'environnement GitHub **`recette`** (Settings → Environments) :
 
 - **Secrets** : `RECETTE_SSH_PRIVATE_KEY`, `RECETTE_SSH_KNOWN_HOSTS` (sortie de `ssh-keyscan <hôte>`),
   `POSTGRES_PASSWORD`, `GSF_JWT_SECRET`, `GSF_PHONE_PEPPER`, `GSF_PHONE_KEY_B64`, `GSF_EXPORT_SALT`,
-  `MINIO_ROOT_PASSWORD`, facultatifs `GSF_SMTP_PASSWORD`, `GSF_SENTRY_DSN`.
+  `MINIO_ROOT_PASSWORD`, `GSF_SMTP_PASSWORD` (clé API Resend), facultatif `GSF_SENTRY_DSN`.
 - **Variables** : `RECETTE_SSH_HOST`, `RECETTE_SSH_USER`, `RECETTE_SSH_PORT`, `RECETTE_APP_DIR`, `RECETTE_URL`,
   `RECETTE_API_PORT`, `RECETTE_WEB_PORT`, `RECETTE_BACKOFFICE_PORT`, `GSF_ENV`, `GSF_OTP_DEBUG_RETURN_CODE`,
-  `GSF_CORS_ORIGINS`, `MINIO_ROOT_USER`, facultatifs `GSF_BACKOFFICE_IP_ALLOWLIST` et, pour l'envoi réel des
-  e-mails, `GSF_SMTP_HOST`, `GSF_SMTP_PORT`, `GSF_SMTP_USER`, `GSF_SMTP_SECURITY`, `GSF_MAIL_FROM`
-  (`GSF_EMAIL_PROVIDER` passe à `smtp` dès que `GSF_SMTP_HOST` est défini, sinon `console`) ; au niveau du dépôt, `RECETTE_API_BASE` (URL de l'API embarquée dans l'APK de la CI).
+  `GSF_CORS_ORIGINS`, `MINIO_ROOT_USER`, `GSF_EMAIL_PROVIDER` (`smtp`), `GSF_SMTP_HOST`, `GSF_SMTP_PORT`,
+  `GSF_SMTP_USER`, `GSF_SMTP_SECURITY`, `GSF_MAIL_FROM`, facultatif `GSF_BACKOFFICE_IP_ALLOWLIST`
+  (sans `GSF_EMAIL_PROVIDER`, il passe à `smtp` dès que `GSF_SMTP_HOST` est défini, sinon `console`) ; au niveau du dépôt, `RECETTE_API_BASE` (URL de l'API embarquée dans l'APK de la CI).
 - **Protection** : « Required reviewers » — c'est ce qui rend le déploiement manuel.
 
 ## Application mobile : AAB pour le Play Store
@@ -149,6 +157,6 @@ Activer **Play App Signing** lors du premier envoi.
 - **Données linguistiques réelles** : le jeu de démonstration (`backend/app/seed.py`) contient des chaînes « sonray »
   factices. Les phrases de contrôle, le glossaire, l'exemple du didacticiel et le guide orthographique doivent être
   fournis et validés par les linguistes (points ouverts n° 1 et 7).
-- **Serveur SMTP** pour les codes de connexion (`services/mailer.py`, variables `GSF_SMTP_*`), **Firebase** (`GSF_FCM_CREDENTIALS_FILE`),
+- **Serveur SMTP de production** (la recette utilise Resend, voir plus haut), **Firebase** (`GSF_FCM_CREDENTIALS_FILE`),
   modèle fastText facultatif (`GSF_FASTTEXT_MODEL_PATH`), Sentry (`GSF_SENTRY_DSN`).
 - Seuils (2 avis, 10 %, 0,80/0,70/0,50…) modifiables en back-office après le pilote (point ouvert n° 6).
