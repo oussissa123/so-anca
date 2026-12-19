@@ -654,6 +654,18 @@ class LegalScreen extends ConsumerWidget {
                       'Version ${data['version']}',
                       style: const TextStyle(color: AppColors.muted),
                     ),
+                    if (data['requested_lang'] != null &&
+                        data['requested_lang'] != data['lang']) ...[
+                      const SizedBox(height: 12),
+                      const Text(
+                        'La version en sonray est en cours de traduction : '
+                        'le texte est affiché en français.',
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     SelectableText(
                       data['body'] ?? '',

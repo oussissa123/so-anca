@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from .db import Base, SessionLocal, engine
 from .ids import utcnow
+from .legal_texts import LEGAL
 from .models import Campaign, CampaignMember, ControlItem, GlossaryEntry, LegalDocument, Pair, SourceSentence, User
 from .security import encrypt_phone, hash_password, normalize_phone, phone_hash
 from .services import contributions, distribution, workflow
@@ -246,58 +247,6 @@ def fake_ses(rng: random.Random, words: int | None = None) -> str:
     return s[0].upper() + s[1:] + "."
 
 
-LEGAL = {
-    "terms": (
-        "Conditions d'utilisation",
-        """Gao senni firiji est un projet bénévole de collecte de phrases en sonray (songhay de Gao) et en français, destiné à créer un traducteur automatique ouvert.
-
-1. Participation. La participation est libre, gratuite et bénévole. Aucune rémunération n'est versée.
-2. Comportement. Vous vous engagez à n'envoyer que des textes dont vous êtes l'auteur·rice ou issus de la tradition orale, sans recopier de texte publié, sans propos injurieux ni données personnelles.
-3. Qualité. Les contributions sont relues par d'autres bénévoles. Des phrases de contrôle permettent de mesurer la fiabilité.
-4. Compte. Vous pouvez à tout moment supprimer votre compte depuis l'application.
-5. Limites. Un plafond quotidien de contributions s'applique pour préserver la qualité.""",
-    ),
-    "license": (
-        "Licence CC BY 4.0 des contributions",
-        """En envoyant une contribution, vous acceptez qu'elle soit publiée sous licence Creative Commons Attribution 4.0 International (CC BY 4.0).
-
-Cela signifie que chacun peut réutiliser, modifier et redistribuer le corpus, y compris à des fins commerciales, à condition de citer le projet. Si vous l'acceptez, votre pseudonyme figurera dans la liste des contributeurs du corpus publié.
-
-Les contributions validées restent sous licence même après la suppression de votre compte ; elles sont alors rattachées à un pseudonyme anonymisé.""",
-    ),
-    "privacy": (
-        "Politique de données",
-        """Nous collectons uniquement : votre pseudonyme, votre adresse e-mail (pour la connexion), votre numéro de téléphone (chiffré, non vérifié), votre région et les informations de profil que vous déclarez.
-
-- Votre numéro n'est jamais affiché ni partagé ; il est chiffré au repos.
-- Dans les corpus publiés, vous apparaissez sous un identifiant non réversible, jamais sous votre pseudonyme ni votre numéro.
-- Vous pouvez consulter, corriger, exporter vos données et supprimer votre compte depuis l'application.
-- Le traitement est conforme à la loi malienne n° 2013-015 et, pour les personnes résidant dans l'Union européenne, au RGPD.""",
-    ),
-    "guide": (
-        "Guide orthographique",
-        """Règles d'écriture (version provisoire — point ouvert n° 1, à fixer avec les linguistes)
-
-1. Écrivez comme vous parlez à Gao, sans mots français.
-2. Utilisez les lettres spéciales : ɲ (comme dans « gn »), ŋ (comme dans « ng » de « parking »). La barre au-dessus du clavier les propose.
-3. Une phrase par ligne ; commencez par une majuscule et terminez par un point.
-4. N'écrivez ni nom complet, ni numéro de téléphone, ni adresse.
-5. En cas de doute, passez la phrase : mieux vaut passer que deviner.
-6. N'utilisez jamais de traducteur automatique.""",
-    ),
-    "faq": (
-        "Questions fréquentes",
-        """Est-ce que je suis payé·e ? Non, toutes les contributions sont bénévoles.
-
-Que deviennent mes phrases ? Elles sont relues par d'autres bénévoles puis intégrées à un corpus ouvert qui servira à entraîner un traducteur sonray–français.
-
-Puis-je contribuer sans internet ? Oui, sur mobile : téléchargez des lots de phrases, travaillez hors connexion, l'envoi se fait au retour du réseau.
-
-Comment devenir validateur·rice ? Après 100 contributions validées et un score de fiabilité d'au moins 0,80.""",
-    ),
-}
-
-
 def run(reset: bool = False) -> None:
     if reset:
         Base.metadata.drop_all(engine)
@@ -308,8 +257,10 @@ def run(reset: bool = False) -> None:
         if db.scalar(select(User.id).where(User.pseudonym == "admin")):
             print("Jeu de données déjà présent.")
             return
+        installed = set(db.scalars(select(LegalDocument.doc_type).where(LegalDocument.lang == "fr")))
         for doc_type, (title, body) in LEGAL.items():
-            db.add(LegalDocument(doc_type=doc_type, version="1.0", lang="fr", title=title, body=body))
+            if doc_type not in installed:  # déjà posé par la migration 0003
+                db.add(LegalDocument(doc_type=doc_type, version="1.0", lang="fr", title=title, body=body))
             db.add(
                 LegalDocument(
                     doc_type=doc_type,
