@@ -64,9 +64,9 @@ Aucun validateur n'existe d'office en production : le `seed` (validateurs fictif
 La garde `validator` accepte les rôles `validator` **ou** `linguist`, et `admin` passe toujours (`User.has_role`).
 
 1. **Admin** — `python -m app.cli create-admin <pseudo> --email <adresse>` (rôles `admin` + `contributor`,
-   fiabilité 1.0). Saisir l'adresse **en minuscules** : la connexion par code compare l'adresse normalisée.
+   fiabilité 1.0). L'adresse est mise en minuscules, comme à la connexion par code, et doit être libre.
 2. **Linguistes / modérateurs** — créés par l'admin dans le back-office (`POST /admin/staff`, rôles au choix dont
-   `linguist` ou `validator`). Le linguiste tranche les arbitrages (RG-05) et l'audit hebdomadaire de 5 % (RG-06).
+   `linguist` ou `validator` ; même normalisation de l'e-mail). Le linguiste tranche les arbitrages (RG-05) et l'audit hebdomadaire de 5 % (RG-06).
 3. **Validateurs de confiance** (facultatif) — l'admin ajoute le rôle `validator` à un contributeur existant
    (`PATCH /admin/users/{id}`, journalisé), par exemple quelques locuteurs connus dès le lancement.
 4. **Attribution automatique (RG-11)** — `services/reliability.py` donne le rôle `validator` dès que la fiabilité

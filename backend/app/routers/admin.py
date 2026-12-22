@@ -51,7 +51,7 @@ from ..schemas import (
     StaffIn,
     UserAdminIn,
 )
-from ..security import decrypt_phone, hash_password, mask_phone, new_totp_secret
+from ..security import decrypt_phone, hash_password, mask_phone, new_totp_secret, normalize_email
 from ..services import (
     audit,
     dashboard,
@@ -254,10 +254,18 @@ def delete_user(user_id: uuid.UUID, actor: User = Depends(ADMIN), db: Session = 
 def create_staff(body: StaffIn, actor: User = Depends(ADMIN), db: Session = Depends(get_db)):
     if db.scalar(select(User.id).where(func.lower(User.pseudonym) == body.pseudonym.lower())):
         raise ApiError(409, "pseudonym_taken")
+    email = None
+    if body.email and body.email.strip():
+        try:
+            email = normalize_email(body.email)  # la connexion par code compare l'adresse en minuscules
+        except ValueError:
+            raise ApiError(422, "invalid_email", "Adresse e-mail invalide.") from None
+        if db.scalar(select(User.id).where(User.email == email)):
+            raise ApiError(409, "email_taken", "Adresse e-mail déjà utilisée.")
     secret = new_totp_secret()
     u = User(
         pseudonym=body.pseudonym,
-        email=body.email,
+        email=email,
         roles=sorted(set(body.roles) | {"contributor"}),
         password_hash=hash_password(body.password),
         totp_secret=secret,

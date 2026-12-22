@@ -3,6 +3,9 @@ import json
 import uuid
 import zipfile
 
+import pytest
+from sqlalchemy import select
+
 from app.ids import uuid7
 from app.models import AuditLog, Export, ImportBatch, Pair, Sentence, SourceSentence, User
 from app.services import settings_store
@@ -427,3 +430,32 @@ def test_signed_download_links_and_support(make_user, client):
     link = a.post("/me/downloads?kind=export").json()["url"]
     assert client.get(link).json()["profile"]["phone"].startswith("+223")
     assert a.post("/support", {"message": "Le clavier ne s'affiche pas"}).json()["ok"]
+
+
+def test_staff_email_normalized_and_unique(make_staff, db):
+    admin = make_staff("admin")
+    body = {
+        "pseudonym": "ling.un",
+        "email": "  Ling.Un@Exemple.ORG ",
+        "password": "motdepasse-solide",
+        "roles": ["linguist"],
+    }
+    r = admin.post("/admin/staff", json=body)
+    assert r.status_code == 200, r.text
+    u = db.scalar(select(User).where(User.pseudonym == "ling.un"))
+    assert u.email == "ling.un@exemple.org"
+    r = admin.post("/admin/staff", json={**body, "pseudonym": "ling.deux", "email": "LING.UN@exemple.org"})
+    assert r.status_code == 409 and r.json()["code"] == "email_taken", r.text
+    r = admin.post("/admin/staff", json={**body, "pseudonym": "ling.trois", "email": "pas-une-adresse"})
+    assert r.status_code == 422
+
+
+def test_create_admin_cli_normalizes_email(db, monkeypatch):
+    from app import cli
+
+    monkeypatch.setattr(cli.getpass, "getpass", lambda _: "motdepasse-tres-solide")
+    cli.create_admin("chef", " Chef@Exemple.ORG")
+    u = db.scalar(select(User).where(User.pseudonym == "chef"))
+    assert u.email == "chef@exemple.org"
+    with pytest.raises(SystemExit, match="e-mail déjà"):
+        cli.create_admin("chef2", "CHEF@exemple.org")
