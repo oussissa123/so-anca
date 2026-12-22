@@ -58,6 +58,34 @@ pour ce pays avec libphonenumber, côté app et API ; non unique — un numéro 
 pays et région de résidence, **langue natale**, niveaux, et une **origine facultative** (pays, région,
 département/cercle, commune, village). Les pays sont des codes ISO 3166-1 alpha-2.
 
+### Premiers validateurs (amorçage)
+
+Aucun validateur n'existe d'office en production : le `seed` (validateurs fictifs, `linguiste`…) est réservé au dev.
+La garde `validator` accepte les rôles `validator` **ou** `linguist`, et `admin` passe toujours (`User.has_role`).
+
+1. **Admin** — `python -m app.cli create-admin <pseudo> --email <adresse>` (rôles `admin` + `contributor`,
+   fiabilité 1.0). Saisir l'adresse **en minuscules** : la connexion par code compare l'adresse normalisée.
+2. **Linguistes / modérateurs** — créés par l'admin dans le back-office (`POST /admin/staff`, rôles au choix dont
+   `linguist` ou `validator`). Le linguiste tranche les arbitrages (RG-05) et l'audit hebdomadaire de 5 % (RG-06).
+3. **Validateurs de confiance** (facultatif) — l'admin ajoute le rôle `validator` à un contributeur existant
+   (`PATCH /admin/users/{id}`, journalisé), par exemple quelques locuteurs connus dès le lancement.
+4. **Attribution automatique (RG-11)** — `services/reliability.py` donne le rôle `validator` dès que la fiabilité
+   atteint `validator_grant_score` (0,80) **et** que le contributeur a `validator_min_validated` (100)
+   contributions validées ; retrait sous `validator_revoke_score` (0,70), sauf admin/linguiste. Seuils réglables
+   dans les paramètres du back-office. La fiabilité combine les phrases de contrôle (réponse connue) et l'accord
+   avec les décisions finales — décisions prises au départ par le personnel des étapes 1 à 3.
+
+**Comment l'admin (ou un linguiste) valide :**
+
+- **Dans l'app contributeur**, comme un validateur : se connecter avec l'e-mail du compte (code envoyé par e-mail) ;
+  le compte existant est retrouvé par son adresse, et l'onglet de vérification (`/tasks/review`) est ouvert car
+  `is_validator` est vrai. Ses avis comptent comme ceux d'un validateur ordinaire.
+- **Dans le back-office**, en décision définitive : écran *Qualité → File d'audit linguiste* (arbitrages, audit
+  5 %, signalements), qui appelle `POST /admin/audit/{id}/decide` (garde `linguist`, l'admin passe).
+
+Lancement conseillé : créer l'admin, puis un ou deux linguistes, éventuellement quelques validateurs de confiance,
+et laisser l'attribution automatique prendre le relais.
+
 ## Charte graphique
 
 Identité « soŋayca » : logo circulaire inspiré de la case ronde sonray (agriculture, élevage, pêche), palette
