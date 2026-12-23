@@ -55,7 +55,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   web: ^1.1.2
-  flutter_svg: ^2.3.0
+  flutter_svg: ^2.6.0
   phone_numbers_parser: ^9.2.6
 
 dev_dependencies:
