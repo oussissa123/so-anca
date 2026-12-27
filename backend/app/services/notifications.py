@@ -16,7 +16,7 @@ KINDS = {"validated", "rejected", "badge", "campaign", "goal", "role", "account"
 
 def notify(db: Session, user_id: uuid.UUID, kind: str, title: str, body: str, **data) -> Notification | None:
     user = db.get(User, user_id)
-    if user is None or user.status == "deleted":
+    if user is None or user.status in ("deleted", "system"):
         return None
     prefs = user.notify_prefs or {}
     if prefs.get(kind) is False:

@@ -448,9 +448,8 @@ class DataScreen extends ConsumerWidget {
                   '${l.dataRevokeDesc}\n\n${l.dataDeleteDesc}',
                   danger: true,
                 )) {
-                  await ref
-                      .read(sessionProvider.notifier)
-                      .deleteAccount(viaConsent: true);
+                  if (!context.mounted) return;
+                  await _deleteAccount(context, ref, viaConsent: true);
                 }
               },
             ),
@@ -478,13 +477,34 @@ class DataScreen extends ConsumerWidget {
                   confirm: l.dataDelete,
                   danger: true,
                 )) {
-                  await ref.read(sessionProvider.notifier).deleteAccount();
+                  if (!context.mounted) return;
+                  await _deleteAccount(context, ref);
                 }
               },
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Suppression du compte (app et site web) : message de confirmation ou d'erreur.
+Future<void> _deleteAccount(
+  BuildContext context,
+  WidgetRef ref, {
+  bool viaConsent = false,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final l = context.l;
+  try {
+    await ref
+        .read(sessionProvider.notifier)
+        .deleteAccount(viaConsent: viaConsent);
+    messenger.showSnackBar(SnackBar(content: Text(l.dataDeleted)));
+  } on ApiException catch (e) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(e.detail), backgroundColor: AppColors.danger),
     );
   }
 }

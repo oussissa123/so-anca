@@ -172,21 +172,34 @@ def test_legal_document_fallback(client):
     assert r.status_code == 200 and r.json()["lang"] == "fr"
 
 
-def test_delete_account_anonymizes(make_user, db):
-    api = make_user()
-    api.post("/me/consents", {"consents": [{"doc_type": "terms", "doc_version": "1.0", "lang": "fr"}]})
+def test_delete_account_erases_user_keeps_texts(make_user, db):
+    import uuid
+
+    from app.ids import uuid7
+    from app.models import Pair, SentenceVersion
+    from app.services.accounts import SYSTEM_USER_ID
+
+    from .conftest import add_sources, ses_text
+
+    api = make_user(email="efface@exemple.org")
+    add_sources(1)
+    task = api.get("/tasks/translate").json()["tasks"][0]
+    pid = str(uuid7())
+    api.post("/contributions/translations", {"id": pid, "task_id": task["task_id"], "text": ses_text(3)})
+    uid = uuid.UUID(api.user_id)
     assert api.delete("/me").json() == {"ok": True}
-    u = db.get(User, __import__("uuid").UUID(api.user_id))
-    db.refresh(u)
-    assert (
-        u.status == "deleted"
-        and u.pseudonym.startswith("anonyme-")
-        and u.phone_hash is None
-        and u.phone_enc is None
-        and u.email is None
-    )
-    assert all(c.revoked_at for c in db.query(Consent).filter_by(user_id=u.id))
+    db.expire_all()
+    assert db.get(User, uid) is None  # compte effacé, pas seulement anonymisé
+    assert db.query(Consent).filter_by(user_id=uid).count() == 0
+    pair = db.get(Pair, uuid.UUID(pid))
+    assert pair is not None and pair.created_by == SYSTEM_USER_ID and pair.status == "in_review"
+    assert db.query(SentenceVersion).filter_by(author_id=uid).count() == 0
+    system = db.get(User, SYSTEM_USER_ID)
+    assert system.status == "system" and system.email is None
     assert api.get("/me").status_code == 401
+    # L'adresse est libérée : une nouvelle inscription crée un compte neuf
+    again = make_user(email="efface@exemple.org")
+    assert again.user_id != api.user_id
 
 
 def test_data_export(make_user):

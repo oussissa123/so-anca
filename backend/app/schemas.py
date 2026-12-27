@@ -150,6 +150,19 @@ class TextIn(BaseModel):
     created_at: datetime | None = None
 
 
+class ContributionEditIn(BaseModel):
+    ses: str | None = Field(default=None, max_length=2000)
+    fra: str | None = Field(default=None, max_length=2000)
+
+
+class DuplicateCheckIn(BaseModel):
+    ses: str | None = Field(default=None, max_length=2000)
+    fra: str | None = Field(default=None, max_length=2000)
+    task_id: uuid.UUID | None = None  # traduction guidée : seul le côté traduit est comparé
+    exclude_type: Literal["pair", "mono"] | None = None  # modification : la contribution elle-même
+    exclude_id: uuid.UUID | None = None
+
+
 class SkipIn(BaseModel):
     id: uuid.UUID | None = None
     task_id: uuid.UUID
@@ -158,8 +171,9 @@ class SkipIn(BaseModel):
 class ReviewIn(BaseModel):
     id: uuid.UUID
     task_id: uuid.UUID
-    decision: Literal["validate", "correct", "reject", "dont_know"]
+    decision: Literal["validate", "correct", "reject", "dont_know", "duplicates"]
     reason: str | None = None
+    keep: list[uuid.UUID] | None = None  # décision « duplicates » : membres du groupe à garder
     comment: str | None = Field(default=None, max_length=1000)
     edits: dict[str, str] | None = None
     perceived_variety: str | None = None

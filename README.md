@@ -86,6 +86,35 @@ La garde `validator` accepte les rôles `validator` **ou** `linguist`, et `admin
 Lancement conseillé : créer l'admin, puis un ou deux linguistes, éventuellement quelques validateurs de confiance,
 et laisser l'attribution automatique prendre le relais.
 
+## Doublons, modification et suppression
+
+**Doublons approchés** (`backend/app/services/duplicates.py`). Deux phrases d'une même langue se ressemblent
+selon la part de mots distincts communs, `|A ∩ B| / max(|A|, |B|)` (0 à 1) ; pour une contribution avec
+traduction, on garde le meilleur score des deux côtés (sonray et/ou français ; pour une traduction guidée, seul le
+côté traduit compare). La recherche passe par un index inversé des mots (`sentence_token`) et porte sur toute la
+base, validée ou non (hors rejetée/annulée). Deux seuils dans *Paramètres → Doublons* du back-office :
+
+| Paramètre | Défaut | Effet |
+|---|---|---|
+| `duplicate_warn_threshold` | 0,70 | les textes proches sont montrés au contributeur avant l'envoi (`POST /tools/duplicates`) |
+| `duplicate_block_threshold` | 0,90 | si le texte proche est **validé** : envoi refusé (`auto_rejected`, motif `duplicate`) ; sinon la contribution est acceptée et rejoint un **groupe de doublons** avec ses sosies (groupes fusionnés : 2 membres ou plus) |
+
+Un groupe ouvert sort de la validation normale : il est remis d'un bloc à **un** validateur (jamais l'un des
+auteurs), qui coche les contributions à garder (`decision: "duplicates"`, `keep: [...]`). Les autres sont
+rejetées comme doublons, les gardées repartent en validation normale. Vérification et écriture sont sérialisées
+par un verrou transactionnel PostgreSQL (`pg_advisory_xact_lock`) : deux envois simultanés se voient.
+
+**Modifier / supprimer ses contributions** (historique de l'app et du site) : tant qu'une contribution n'est pas
+validée (envoyée, en validation, en arbitrage, rejetée), son auteur peut la modifier (`PATCH
+/me/contributions/{pair|mono}/{id}` : contrôles et doublons rejoués, nouvelle version, révision + 1, la
+validation repart de zéro) ou la supprimer (`DELETE`, définitif). Traduction guidée : seule la traduction se modifie.
+
+**Suppression du compte** (`DELETE /me`, profil → *Mes données et suppression du compte*, ou par l'admin) : la
+ligne du compte et toutes les données personnelles (e-mail, téléphone, profil, consentements, appareils,
+jetons, badges, notifications, résultats de contrôle…) sont effacées. Les textes produits (phrases,
+traductions, corrections, avis — et plus tard l'audio) restent dans le corpus, rattachés au compte technique
+`systeme` (`services/accounts.py`), exclu des classements et de la liste des comptes.
+
 ## Charte graphique
 
 Identité « soŋayca » : logo circulaire inspiré de la case ronde sonray (agriculture, élevage, pêche), palette
@@ -96,7 +125,7 @@ Toutes les couleurs passent par `AppColors` (`client/lib/core/theme.dart`), les 
 ## Tests
 
 ```bash
-cd backend && uv run pytest --cov            # 80 tests, couverture ≈ 90 % (NF-09 : ≥ 70 %)
+cd backend && uv run pytest --cov            # 90 tests, couverture ≈ 90 % (NF-09 : ≥ 70 %)
 GSF_DATABASE_URL=postgresql+psycopg://… uv run pytest   # mêmes tests sur PostgreSQL
 cd client && flutter analyze && flutter test   # dont le test de chiffrement de la base locale
 ```

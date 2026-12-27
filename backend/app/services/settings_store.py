@@ -39,6 +39,9 @@ DEFAULTS: dict[str, Any] = {
     "min_typing_ms_per_sentence": 3000,
     "burst_window_s": 60,
     "burst_max": 15,
+    # Doublons approchés (part des mots communs, 0 à 1)
+    "duplicate_warn_threshold": 0.7,  # textes proches montrés au contributeur avant l'envoi
+    "duplicate_block_threshold": 0.9,  # refus si l'ancien est validé, sinon groupe de doublons à départager
     # Audit (F-BO-04)
     "audit_sample_rate": 0.05,
     # Saisie (F-CLA-01, F-CLA-02)

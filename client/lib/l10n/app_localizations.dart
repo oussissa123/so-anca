@@ -2021,7 +2021,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileMenuData.
   ///
   /// In fr, this message translates to:
-  /// **'Mes données'**
+  /// **'Mes données et suppression du compte'**
   String get profileMenuData;
 
   /// No description provided for @profileMenuLogout.
@@ -2183,13 +2183,13 @@ abstract class AppLocalizations {
   /// No description provided for @dataDeleteDesc.
   ///
   /// In fr, this message translates to:
-  /// **'Vos contributions validées restent dans le corpus, sous un pseudonyme anonymisé. Les autres sont retirées.'**
+  /// **'Votre compte et vos données personnelles (e-mail, téléphone, profil, consentements, badges, notifications) sont effacés. Les textes que vous avez produits restent dans le corpus au nom du système, sans aucun lien avec vous.'**
   String get dataDeleteDesc;
 
   /// No description provided for @dataDeleteConfirm.
   ///
   /// In fr, this message translates to:
-  /// **'Supprimer définitivement votre compte ? Cette action est irréversible.'**
+  /// **'Supprimer définitivement votre compte ? Vos données personnelles seront effacées et vous ne pourrez plus vous connecter avec ce compte. Vos textes restent dans le corpus au nom du système. Cette action est irréversible.'**
   String get dataDeleteConfirm;
 
   /// No description provided for @dataDeleted.
@@ -2311,6 +2311,162 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Nouveau badge !'**
   String get newBadge;
+
+  /// No description provided for @contribEdit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier'**
+  String get contribEdit;
+
+  /// No description provided for @contribDelete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get contribDelete;
+
+  /// No description provided for @contribEditTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier la contribution'**
+  String get contribEditTitle;
+
+  /// No description provided for @contribEditHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle repartira en validation depuis le début.'**
+  String get contribEditHelp;
+
+  /// No description provided for @contribEdited.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contribution modifiée, elle repart en validation.'**
+  String get contribEdited;
+
+  /// No description provided for @contribDeleteConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer définitivement cette contribution ? Elle n\'a pas encore été validée.'**
+  String get contribDeleteConfirm;
+
+  /// No description provided for @contribDeleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contribution supprimée.'**
+  String get contribDeleted;
+
+  /// No description provided for @contribDupGroup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Doublon présumé : en attente d\'un départage'**
+  String get contribDupGroup;
+
+  /// No description provided for @dupTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Textes similaires'**
+  String get dupTitle;
+
+  /// No description provided for @dupIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Des textes proches existent déjà. Vérifiez s\'il s\'agit du même avant d\'envoyer.'**
+  String get dupIntro;
+
+  /// No description provided for @dupBlocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un texte très proche est déjà validé : cet envoi serait refusé comme doublon. Modifiez votre texte ou retirez-le.'**
+  String get dupBlocked;
+
+  /// No description provided for @dupGrouped.
+  ///
+  /// In fr, this message translates to:
+  /// **'Très proche d\'un texte encore en validation : les deux seront présentés ensemble à un validateur, qui gardera l\'un, l\'autre ou les deux.'**
+  String get dupGrouped;
+
+  /// No description provided for @dupScore.
+  ///
+  /// In fr, this message translates to:
+  /// **'{percent} % de mots communs'**
+  String dupScore(int percent);
+
+  /// No description provided for @dupValidated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà validé'**
+  String get dupValidated;
+
+  /// No description provided for @dupPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'En validation'**
+  String get dupPending;
+
+  /// No description provided for @dupYours.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre texte'**
+  String get dupYours;
+
+  /// No description provided for @dupSendAnyway.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce n\'est pas le même, envoyer'**
+  String get dupSendAnyway;
+
+  /// No description provided for @dupEdit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier mon texte'**
+  String get dupEdit;
+
+  /// No description provided for @dupSendWithout.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer sans les phrases refusées'**
+  String get dupSendWithout;
+
+  /// No description provided for @dupSentenceN.
+  ///
+  /// In fr, this message translates to:
+  /// **'Phrase {n}'**
+  String dupSentenceN(int n);
+
+  /// No description provided for @reviewDupIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Doublons présumés'**
+  String get reviewDupIntro;
+
+  /// No description provided for @reviewDupHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ces contributions se ressemblent beaucoup. Cochez celles à garder : les autres seront rejetées comme doublons. Les contributions gardées passeront ensuite en validation normale.'**
+  String get reviewDupHelp;
+
+  /// No description provided for @reviewDupKeep.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder'**
+  String get reviewDupKeep;
+
+  /// No description provided for @reviewDupConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valider ma décision'**
+  String get reviewDupConfirm;
+
+  /// No description provided for @reviewDupKeepAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes différentes : tout garder'**
+  String get reviewDupKeepAll;
+
+  /// No description provided for @reviewDupNeedOne.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gardez au moins une contribution.'**
+  String get reviewDupNeedOne;
 }
 
 class _AppLocalizationsDelegate

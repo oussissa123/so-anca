@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -37,21 +39,57 @@ class BoSessionController extends Notifier<BoSession> {
     return const BoSession(false);
   }
 
+  /// Session relue localement : l'interface s'affiche aussitôt avec le compte mémorisé, puis le compte est
+  /// vérifié auprès du serveur en arrière-plan (sans écran d'attente).
   Future<void> _restore() async {
-    if (!await ref.read(boTokensProvider).hasSession()) {
+    final tokens = ref.read(boTokensProvider);
+    if (!await tokens.hasSession()) {
       state = const BoSession(true);
       return;
     }
+    BoUser? cached;
     try {
-      final me = await ref.read(boApiProvider).get('/admin/me');
-      state = BoSession(
-        true,
-        BoUser(me['id'], me['pseudonym'], List<String>.from(me['roles'])),
+      final raw = await tokens.readValue('user');
+      if (raw != null && raw.isNotEmpty) cached = _userFrom(jsonDecode(raw));
+    } catch (_) {}
+    if (cached != null) state = BoSession(true, cached);
+    try {
+      final me = Map<String, dynamic>.from(
+        await ref.read(boApiProvider).get('/admin/me'),
       );
+      await _remember(me);
+      state = BoSession(true, _userFrom(me));
+    } on ApiException catch (e) {
+      // Réseau ou serveur indisponible : on garde le compte mémorisé ; refus du serveur : déconnexion
+      if (cached != null && e.status != 401 && e.status != 403) return;
+      await _forget();
+      state = const BoSession(true);
     } catch (_) {
-      await ref.read(boTokensProvider).clear();
+      await _forget();
       state = const BoSession(true);
     }
+  }
+
+  BoUser _userFrom(dynamic u) =>
+      BoUser(u['id'], u['pseudonym'], List<String>.from(u['roles']));
+
+  Future<void> _remember(Map<String, dynamic> u) => ref
+      .read(boTokensProvider)
+      .writeValue(
+        'user',
+        jsonEncode({
+          'id': u['id'],
+          'pseudonym': u['pseudonym'],
+          'roles': u['roles'],
+        }),
+      );
+
+  Future<void> _forget() async {
+    final tokens = ref.read(boTokensProvider);
+    await tokens.clear();
+    try {
+      await tokens.writeValue('user', '');
+    } catch (_) {}
   }
 
   Future<void> login(String login, String password, String totp) async {
@@ -63,11 +101,9 @@ class BoSessionController extends Notifier<BoSession> {
     await ref
         .read(boTokensProvider)
         .save(res['access_token'], res['refresh_token']);
-    final u = res['user'];
-    state = BoSession(
-      true,
-      BoUser(u['id'], u['pseudonym'], List<String>.from(u['roles'])),
-    );
+    final u = Map<String, dynamic>.from(res['user']);
+    await _remember(u);
+    state = BoSession(true, _userFrom(u));
   }
 
   Future<void> logout() async {
@@ -79,7 +115,7 @@ class BoSessionController extends Notifier<BoSession> {
         });
       } catch (_) {}
     }
-    await ref.read(boTokensProvider).clear();
+    await _forget();
     state = const BoSession(true);
   }
 }

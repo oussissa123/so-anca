@@ -18,7 +18,7 @@ from ..constants import (
 from ..errors import ApiError
 from ..ids import utcnow
 from ..models import AuditItem, Pair, Review, Sentence, SentenceVersion, SourceSentence, User
-from . import notifications, settings_store
+from . import duplicates, notifications, settings_store
 from .text import edit_ratio, norm_key, normalize
 
 Target = Pair | Sentence
@@ -293,6 +293,7 @@ def submit_review(
                 if norm != s.current_text:
                     last = add_version(db, s, norm, reviewer.id, "correction")
                     s.norm_key = norm_key(norm, lang)
+                    duplicates.index_sentence(db, s)
             review.edited_version_id = last.id if last else None
             if dist < settings_store.get(db, "minor_edit_threshold"):
                 review.effective = "validate"  # RG-01 : correction mineure = avis concordant
@@ -340,6 +341,7 @@ def linguist_decide(
             if norm != sentences[lang].current_text:
                 add_version(db, sentences[lang], norm, linguist.id, "arbitrage")
                 sentences[lang].norm_key = norm_key(norm, lang)
+                duplicates.index_sentence(db, sentences[lang])
     for s in target_sentences(t):
         s.linguist_reviewed = True
     t.linguist_reviewed = True

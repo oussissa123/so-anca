@@ -673,6 +673,7 @@ class UpdateScreen extends StatelessWidget {
   );
 }
 
+/// Affiché le temps de relire la session locale (quelques millisecondes) : pas d'indicateur d'attente.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
@@ -680,22 +681,7 @@ class SplashScreen extends StatelessWidget {
     backgroundColor: AppColors.sable,
     body: Column(
       children: [
-        Expanded(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SonrayLogo(size: 132, vertical: true),
-                SizedBox(height: 32),
-                SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: CircularProgressIndicator(strokeWidth: 3),
-                ),
-              ],
-            ),
-          ),
-        ),
+        Expanded(child: Center(child: SonrayLogo(size: 132, vertical: true))),
         SonrayFrieze(height: 14),
       ],
     ),

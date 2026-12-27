@@ -3,24 +3,38 @@
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from ..constants import AUTHORSHIP, DOMAINS, GENRES, ST_AUTO_REJECTED, ST_IN_REVIEW, ST_VALIDATED
+from ..constants import (
+    AUTHORSHIP,
+    DOMAINS,
+    GENRES,
+    ST_ARBITRATION,
+    ST_AUTO_REJECTED,
+    ST_IN_REVIEW,
+    ST_REJECTED,
+    ST_SUBMITTED,
+    ST_VALIDATED,
+)
 from ..errors import ApiError
 from ..ids import utcnow, uuid7
 from ..models import (
     Assignment,
+    AuditItem,
     ControlItem,
     Document,
     ModerationFlag,
     Pair,
+    Report,
+    Review,
     Sentence,
+    SentenceToken,
     SentenceVersion,
     SourceSentence,
     User,
 )
-from . import checks, reliability, settings_store
+from . import checks, duplicates, reliability, settings_store
 from .text import norm_key, normalize
 
 
@@ -143,6 +157,7 @@ def new_sentence(
         db.flush()
     s.current_version_id = current.id
     db.refresh(s, ["versions"])
+    duplicates.index_sentence(db, s)
     return s
 
 
@@ -201,11 +216,13 @@ def submit_translation(
     blocking = res.blocking
     ses_text = res.normalized if target_lang == "ses" else source.text
     fra_text = res.normalized if target_lang == "fra" else source.text
-    if not blocking and (
-        (target_lang == "ses" and checks.is_duplicate_ses(db, ses_text))
-        or (target_lang == "fra" and checks.is_duplicate_pair(db, ses_text, fra_text))
-    ):
-        blocking = "duplicate"
+    dup = None
+    if not blocking:
+        # Seul le côté traduit est comparé : la phrase source est commune à toutes ses traductions
+        duplicates.lock(db)
+        dup = duplicates.assess(db, {target_lang: res.normalized})
+        if dup.blocking:
+            blocking = "duplicate"
     if not blocking:
         if f := checks.length_ratio_flag(db, ses_text, fra_text):
             flags.append(f)
@@ -266,8 +283,11 @@ def submit_translation(
     if blocking:
         pair.decided_at = utcnow()
     db.add(pair)
+    db.flush()
     if not blocking:
         source.completed_count += 1
+        if dup and dup.to_group:
+            duplicates.join_group(db, pair, dup.to_group)
     if assignment:
         assignment.status = "done"
     user.last_active_at = utcnow()
@@ -282,6 +302,8 @@ def submit_translation(
         out["conflict"] = True
     if blocking:
         out["reason"] = blocking
+    if dup and dup.matches:
+        out["duplicates"] = duplicates.assessment_view(dup)
     return out
 
 
@@ -320,6 +342,7 @@ def submit_text(db: Session, user: User, payload: dict) -> dict:
     db.flush()
     typing_ms = payload.get("typing_ms")
     _rhythm(db, user, typing_ms, len(sentences))
+    duplicates.lock(db)
     results = []
     seen_keys: set[str] = set()
     for pos, item in enumerate(sentences):
@@ -329,8 +352,8 @@ def submit_text(db: Session, user: User, payload: dict) -> dict:
         blocking = res.blocking
         flags = list(res.flags)
         key = norm_key(ses_raw, "ses")
-        if not blocking and (key in seen_keys or checks.is_duplicate_ses(db, res.normalized)):
-            blocking = "duplicate"
+        if not blocking and key in seen_keys:
+            blocking = "duplicate"  # même phrase répétée dans le texte
         seen_keys.add(key)
         fra_res = None
         if fra_raw and not blocking:
@@ -341,6 +364,14 @@ def submit_text(db: Session, user: User, payload: dict) -> dict:
                 flags += fra_res.flags
                 if f := checks.length_ratio_flag(db, res.normalized, fra_res.normalized):
                     flags.append(f)
+        dup = None
+        if not blocking:
+            sides = {"ses": res.normalized}
+            if fra_res is not None:
+                sides["fra"] = fra_res.normalized
+            dup = duplicates.assess(db, sides)
+            if dup.blocking:
+                blocking = "duplicate"
         status = ST_AUTO_REJECTED if blocking else ST_IN_REVIEW
         sid = uuid.UUID(str(item["id"])) if item.get("id") else uuid7()
         ses_s = new_sentence(
@@ -397,6 +428,11 @@ def submit_text(db: Session, user: User, payload: dict) -> dict:
             db.add(pair)
             db.flush()
             entry["pair_id"] = str(pair.id)
+        if dup and dup.to_group and not blocking:
+            duplicates.join_group(db, pair if fra_raw else ses_s, dup.to_group)
+            entry["grouped"] = True
+        if dup and dup.matches:
+            entry["duplicates"] = duplicates.assessment_view(dup)
         if blocking:
             entry["reason"] = blocking
         results.append(entry)
@@ -414,3 +450,138 @@ def submit_text(db: Session, user: User, payload: dict) -> dict:
 
 def import_validated_status(circuit: str) -> str:
     return ST_VALIDATED if circuit == "validated" else ST_IN_REVIEW
+
+
+# --- Modification et suppression par l'auteur (contribution non validée) ---------------------
+
+EDITABLE_STATES = {ST_SUBMITTED, ST_IN_REVIEW, ST_ARBITRATION, ST_REJECTED, ST_AUTO_REJECTED}
+
+
+def own_target(db: Session, user: User, ctype: str, cid: uuid.UUID) -> Pair | Sentence:
+    """Contribution de l'utilisateur, encore modifiable (ni validée, ni exportée, ni annulée)."""
+    obj = db.get(Pair, cid) if ctype == "pair" else db.get(Sentence, cid)
+    if obj is None or obj.created_by != user.id or (isinstance(obj, Sentence) and obj.in_pair):
+        raise ApiError(404, "not_found")
+    if obj.status not in EDITABLE_STATES:
+        raise ApiError(409, "not_editable", "Une contribution validée ne peut plus être modifiée ni supprimée.")
+    return obj
+
+
+def author_sides(t: Pair | Sentence) -> list[str]:
+    """Côtés modifiables par l'auteur : la traduction pour une traduction guidée, tout sinon."""
+    from .workflow import editable_sides
+
+    return editable_sides(t)
+
+
+def edit_contribution(db: Session, user: User, t: Pair | Sentence, edits: dict[str, str | None]) -> dict:
+    """Nouvelle version saisie par l'auteur : contrôles et doublons rejoués, la validation repart de zéro."""
+    from .workflow import set_status, target_sentences
+
+    ensure_active(user)
+    allowed = author_sides(t)
+    edits = {k: (v or "").strip() for k, v in edits.items() if k in allowed and v is not None}
+    if not edits:
+        raise ApiError(422, "edit_required", "Le texte modifié est requis.")
+    sentences = {s.lang: s for s in target_sentences(t)}
+    new_texts = {lang: s.current_text for lang, s in sentences.items()}
+    flags: list[str] = []
+    for lang, raw in edits.items():
+        other = next((txt for k, txt in new_texts.items() if k != lang), None)
+        res = checks.basic_checks(db, raw, lang, source_text=other if isinstance(t, Pair) else None)
+        if res.blocking:
+            raise ApiError(422, res.blocking, "Le texte modifié ne passe pas les contrôles.", side=lang)
+        new_texts[lang] = res.normalized
+        flags += res.flags
+    if all(new_texts[lang] == sentences[lang].current_text for lang in edits):
+        return {"changed": False}
+    duplicates.lock(db)
+    compare = {k: v for k, v in new_texts.items() if k in allowed}
+    dup = duplicates.assess(db, compare, exclude={t.id})
+    duplicates.refuse_if_blocking(dup)
+
+    was_counted = t.status != ST_AUTO_REJECTED
+    for lang in edits:
+        s = sentences[lang]
+        if new_texts[lang] == s.current_text:
+            continue
+        v = SentenceVersion(sentence_id=s.id, text=new_texts[lang], author_id=user.id, reason="correction")
+        db.add(v)
+        db.flush()
+        s.current_version_id = v.id
+        s.norm_key = norm_key(new_texts[lang], lang)
+        db.refresh(s, ["versions"])
+        duplicates.index_sentence(db, s)
+    if isinstance(t, Pair) and (f := checks.length_ratio_flag(db, new_texts["ses"], new_texts["fra"])):
+        flags.append(f)
+    t.flags = sorted(set(flags))
+    t.revision += 1  # les avis de l'ancienne version ne comptent plus
+    set_status(t, ST_IN_REVIEW)
+    t.reject_reason = None
+    t.decided_at = None
+    t.validated_at = None
+    t.agreement = None
+    for s in target_sentences(t):
+        s.reject_reason = None
+        s.decided_at = None
+        s.validated_at = None
+    # Arbitrage en cours et réservations de validation : caducs avec la nouvelle version
+    ttype = "pair" if isinstance(t, Pair) else "sentence"
+    for item in db.scalars(select(AuditItem).where(AuditItem.target_id == t.id, AuditItem.status == "open")):
+        item.status = "canceled"
+    for a in db.scalars(
+        select(Assignment).where(
+            Assignment.item_type == ttype, Assignment.item_id == t.id, Assignment.status == "reserved"
+        )
+    ):
+        a.status = "expired"
+    if isinstance(t, Pair) and t.source_sentence_id and not was_counted:
+        src = db.get(SourceSentence, t.source_sentence_id)
+        if src:
+            src.completed_count += 1
+    duplicates.leave_group(db, t)
+    if dup.to_group:
+        duplicates.join_group(db, t, dup.to_group)
+    user.last_active_at = utcnow()
+    db.flush()
+    return {"changed": True, "duplicates": duplicates.assessment_view(dup) if dup.matches else None}
+
+
+def delete_contribution(db: Session, user: User, t: Pair | Sentence) -> None:
+    """Suppression définitive d'une contribution non validée (avec ses versions, avis et réservations)."""
+    from .workflow import target_sentences
+
+    ttype = "pair" if isinstance(t, Pair) else "sentence"
+    duplicates.lock(db)
+    duplicates.leave_group(db, t)
+    if isinstance(t, Pair) and t.source_sentence_id and t.status != ST_AUTO_REJECTED:
+        src = db.get(SourceSentence, t.source_sentence_id)
+        if src and src.completed_count > 0:
+            src.completed_count -= 1
+    sentences = target_sentences(t)
+    sentence_ids = [s.id for s in sentences]
+    doc_id = sentences[0].document_id
+    targets = [t.id, *sentence_ids]
+    db.execute(delete(Review).where(Review.target_id.in_(targets)))
+    db.execute(delete(Assignment).where(Assignment.item_type == ttype, Assignment.item_id == t.id))
+    db.execute(delete(AuditItem).where(AuditItem.target_id.in_(targets)))
+    db.execute(delete(Report).where(Report.target_id.in_(targets)))
+    if isinstance(t, Pair):
+        db.delete(t)
+        db.flush()
+    db.execute(delete(SentenceToken).where(SentenceToken.sentence_id.in_(sentence_ids)))
+    db.execute(update(Sentence).where(Sentence.id.in_(sentence_ids)).values(current_version_id=None))
+    db.execute(delete(SentenceVersion).where(SentenceVersion.sentence_id.in_(sentence_ids)))
+    db.flush()
+    for s in sentences:
+        db.expire(s, ["versions"])
+        db.delete(s)
+    db.flush()
+    if doc_id is not None:
+        left = db.scalar(select(func.count()).select_from(Sentence).where(Sentence.document_id == doc_id)) or 0
+        if not left:
+            doc = db.get(Document, doc_id)
+            if doc:
+                db.delete(doc)
+    user.last_active_at = utcnow()
+    db.flush()

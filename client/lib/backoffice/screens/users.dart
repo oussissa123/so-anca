@@ -590,18 +590,21 @@ class _UserDialogState extends ConsumerState<_UserDialog> {
                                 if (await boConfirm(
                                   context,
                                   'Supprimer le compte',
-                                  'Le compte sera anonymisé ; ses contributions validées restent dans le corpus.',
+                                  'Le compte et ses données personnelles seront effacés définitivement. '
+                                      'Ses textes restent dans le corpus, rattachés au compte « système ».',
                                   danger: true,
                                 )) {
                                   if (!context.mounted) return;
-                                  await boGuard(
+                                  final r = await boGuard(
                                     context,
                                     () => ref
                                         .read(boApiProvider)
                                         .delete('/admin/users/${widget.id}'),
-                                    success: 'Compte anonymisé',
+                                    success: 'Compte supprimé',
                                   );
-                                  _load();
+                                  if (r != null && context.mounted) {
+                                    Navigator.pop(context);
+                                  }
                                 }
                               },
                               icon: const Icon(Icons.delete_outline),

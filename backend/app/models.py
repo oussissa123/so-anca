@@ -234,6 +234,10 @@ class Sentence(Base):
     revision: Mapped[int] = mapped_column(Integer, default=1)
     flags: Mapped[list] = mapped_column(JSONType, default=list)
     reject_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # Groupe de doublons ouvert (phrase monolingue) : présentée avec ses sosies pour une décision commune
+    dup_group_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("duplicate_group.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     perceived_varieties: Mapped[list] = mapped_column(JSONType, default=list)
     source_kind: Mapped[str] = mapped_column(String(30), default="free_text")  # free_text|guided_translation|import
     license: Mapped[str] = mapped_column(String(100), default="CC-BY-4.0")
@@ -257,6 +261,28 @@ class Sentence(Base):
                 if v.id == self.current_version_id:
                     return v.text
         return self.text_normalized
+
+
+class SentenceToken(Base):
+    """Index inversé des mots d'une phrase (texte courant) : recherche des doublons approchés."""
+
+    __tablename__ = "sentence_token"
+    __table_args__ = (Index("ix_sentence_token_lang_token", "lang", "token"),)
+    sentence_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sentence.id", ondelete="CASCADE"), primary_key=True)
+    token: Mapped[str] = mapped_column(String(60), primary_key=True)
+    lang: Mapped[str] = mapped_column(String(3))
+
+
+class DuplicateGroup(Base):
+    """Contributions jugées très proches, à départager ensemble par un validateur."""
+
+    __tablename__ = "duplicate_group"
+    id: Mapped[uuid.UUID] = pk()
+    status: Mapped[str] = mapped_column(String(20), default="open", index=True)  # open|resolved
+    resolved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("user.id"), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    kept: Mapped[list] = mapped_column(JSONType, default=list)
+    created_at: Mapped[datetime] = created()
 
 
 class SentenceVersion(Base):
@@ -283,6 +309,9 @@ class Pair(Base):
     revision: Mapped[int] = mapped_column(Integer, default=1)
     flags: Mapped[list] = mapped_column(JSONType, default=list)
     reject_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    dup_group_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("duplicate_group.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     source_kind: Mapped[str] = mapped_column(String(30), default="guided_translation")
     campaign_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("campaign.id"), nullable=True, index=True)
     import_batch_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("import_batch.id"), nullable=True, index=True)

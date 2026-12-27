@@ -189,7 +189,7 @@ def list_users(
     _: User = Depends(LING_MOD),
     db: Session = Depends(get_db),
 ):
-    query = select(User).where(~User.pseudonym.like("tmp-%"))
+    query = select(User).where(~User.pseudonym.like("tmp-%"), User.status != "system")
     if q:
         query = query.where(func.lower(User.pseudonym).like(f"%{q.lower()}%"))
     if status:
@@ -197,7 +197,10 @@ def list_users(
     rows, nxt = paginate(db, query, User, cursor, limit if not role else 1000)
     if role:
         rows = [u for u in rows if role in (u.roles or [])][:limit]
-    total = db.scalar(select(func.count()).select_from(User).where(~User.pseudonym.like("tmp-%"))) or 0
+    total = (
+        db.scalar(select(func.count()).select_from(User).where(~User.pseudonym.like("tmp-%"), User.status != "system"))
+        or 0
+    )
     return {"items": [admin_user_view(db, u) for u in rows], "next_cursor": nxt, "total": total}
 
 
@@ -1137,6 +1140,13 @@ def put_settings(body: SettingsIn, actor: User = Depends(ADMIN), db: Session = D
     if unknown:
         raise ApiError(422, "unknown_settings", ", ".join(unknown))
     before = settings_store.get_all(db)
+    merged = {**before, **body.values}
+    for k in ("duplicate_warn_threshold", "duplicate_block_threshold"):
+        v = merged[k]
+        if isinstance(v, bool) or not isinstance(v, int | float) or not 0 <= v <= 1:
+            raise ApiError(422, "invalid_setting", f"{k} : nombre entre 0 et 1 attendu.")
+    if merged["duplicate_warn_threshold"] > merged["duplicate_block_threshold"]:
+        raise ApiError(422, "invalid_setting", "Le seuil d'alerte doit être inférieur ou égal au seuil de doublon.")
     values = settings_store.set_many(db, body.values)
     audit.log(
         db,

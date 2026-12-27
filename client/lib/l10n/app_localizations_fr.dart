@@ -1077,7 +1077,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileMenuSettings => 'Paramètres';
 
   @override
-  String get profileMenuData => 'Mes données';
+  String get profileMenuData => 'Mes données et suppression du compte';
 
   @override
   String get profileMenuLogout => 'Se déconnecter';
@@ -1162,11 +1162,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get dataDeleteDesc =>
-      'Vos contributions validées restent dans le corpus, sous un pseudonyme anonymisé. Les autres sont retirées.';
+      'Votre compte et vos données personnelles (e-mail, téléphone, profil, consentements, badges, notifications) sont effacés. Les textes que vous avez produits restent dans le corpus au nom du système, sans aucun lien avec vous.';
 
   @override
   String get dataDeleteConfirm =>
-      'Supprimer définitivement votre compte ? Cette action est irréversible.';
+      'Supprimer définitivement votre compte ? Vos données personnelles seront effacées et vous ne pourrez plus vous connecter avec ce compte. Vos textes restent dans le corpus au nom du système. Cette action est irréversible.';
 
   @override
   String get dataDeleted => 'Compte supprimé. Merci pour votre participation.';
@@ -1235,4 +1235,92 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get newBadge => 'Nouveau badge !';
+
+  @override
+  String get contribEdit => 'Modifier';
+
+  @override
+  String get contribDelete => 'Supprimer';
+
+  @override
+  String get contribEditTitle => 'Modifier la contribution';
+
+  @override
+  String get contribEditHelp => 'Elle repartira en validation depuis le début.';
+
+  @override
+  String get contribEdited =>
+      'Contribution modifiée, elle repart en validation.';
+
+  @override
+  String get contribDeleteConfirm =>
+      'Supprimer définitivement cette contribution ? Elle n\'a pas encore été validée.';
+
+  @override
+  String get contribDeleted => 'Contribution supprimée.';
+
+  @override
+  String get contribDupGroup => 'Doublon présumé : en attente d\'un départage';
+
+  @override
+  String get dupTitle => 'Textes similaires';
+
+  @override
+  String get dupIntro =>
+      'Des textes proches existent déjà. Vérifiez s\'il s\'agit du même avant d\'envoyer.';
+
+  @override
+  String get dupBlocked =>
+      'Un texte très proche est déjà validé : cet envoi serait refusé comme doublon. Modifiez votre texte ou retirez-le.';
+
+  @override
+  String get dupGrouped =>
+      'Très proche d\'un texte encore en validation : les deux seront présentés ensemble à un validateur, qui gardera l\'un, l\'autre ou les deux.';
+
+  @override
+  String dupScore(int percent) {
+    return '$percent % de mots communs';
+  }
+
+  @override
+  String get dupValidated => 'Déjà validé';
+
+  @override
+  String get dupPending => 'En validation';
+
+  @override
+  String get dupYours => 'Votre texte';
+
+  @override
+  String get dupSendAnyway => 'Ce n\'est pas le même, envoyer';
+
+  @override
+  String get dupEdit => 'Modifier mon texte';
+
+  @override
+  String get dupSendWithout => 'Envoyer sans les phrases refusées';
+
+  @override
+  String dupSentenceN(int n) {
+    return 'Phrase $n';
+  }
+
+  @override
+  String get reviewDupIntro => 'Doublons présumés';
+
+  @override
+  String get reviewDupHelp =>
+      'Ces contributions se ressemblent beaucoup. Cochez celles à garder : les autres seront rejetées comme doublons. Les contributions gardées passeront ensuite en validation normale.';
+
+  @override
+  String get reviewDupKeep => 'Garder';
+
+  @override
+  String get reviewDupConfirm => 'Valider ma décision';
+
+  @override
+  String get reviewDupKeepAll => 'Toutes différentes : tout garder';
+
+  @override
+  String get reviewDupNeedOne => 'Gardez au moins une contribution.';
 }
