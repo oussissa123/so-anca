@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/text_tools.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/duplicates.dart';
 import '../../widgets/sonray_field.dart';
 
 class _Sentence {
@@ -115,9 +116,45 @@ class _WriteScreenState extends ConsumerState<WriteScreen> {
   Future<void> _send() async {
     final l = context.l;
     setState(() => _busy = true);
-    final sentences = _sentences
+    var sentences = _sentences
         .where((s) => s.ses.text.trim().isNotEmpty)
         .toList();
+    // Doublons : textes proches montrés avant l'envoi (en ligne seulement)
+    final results = await Future.wait([
+      for (final s in sentences)
+        checkDuplicates(
+          ref,
+          ses: s.ses.text.trim(),
+          fra: s.showFra && s.fra.text.trim().isNotEmpty
+              ? s.fra.text.trim()
+              : null,
+        ),
+    ]);
+    if (!mounted) return;
+    final checks = <String, (String, DupCheck)>{
+      for (var i = 0; i < sentences.length; i++)
+        if (results[i] != null)
+          l.dupSentenceN(i + 1): (sentences[i].ses.text.trim(), results[i]!),
+    };
+    final choice = await showDuplicatesDialog(
+      context,
+      checks,
+      allowPartial: true,
+    );
+    if (!mounted) return;
+    if (choice == DupChoice.edit) {
+      setState(() {
+        _busy = false;
+        _step = 1;
+      });
+      return;
+    }
+    if (choice == DupChoice.sendWithout) {
+      sentences = [
+        for (var i = 0; i < sentences.length; i++)
+          if (results[i]?.blocked != true) sentences[i],
+      ];
+    }
     await ref.read(syncProvider.notifier).enqueue('text', {
       'title': _title.text.trim().isEmpty ? null : _title.text.trim(),
       'genre': _genre,

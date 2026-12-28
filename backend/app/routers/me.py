@@ -7,11 +7,11 @@ from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..constants import OPEN_STATES, ST_CANCELED
+from ..constants import OPEN_STATES
 from ..db import get_db
 from ..deps import active_user, current_user
 from ..errors import ApiError
-from ..ids import iso, utcnow, uuid7
+from ..ids import iso, utcnow
 from ..models import (
     Assignment,
     CampaignMember,
@@ -21,14 +21,21 @@ from ..models import (
     ModerationFlag,
     Notification,
     Pair,
-    RefreshToken,
     Review,
     Sentence,
     User,
 )
-from ..schemas import ConsentsIn, DeviceIn, EntryTestIn, ProfileIn
+from ..schemas import ConsentsIn, ContributionEditIn, DeviceIn, EntryTestIn, ProfileIn
 from ..security import decrypt_phone, encrypt_phone, mask_phone, normalize_phone, phone_hash
-from ..services import attestation, audit, distribution, gamification, reliability, settings_store
+from ..services import (
+    accounts,
+    attestation,
+    contributions,
+    distribution,
+    gamification,
+    reliability,
+    settings_store,
+)
 
 router = APIRouter(tags=["me"])
 
@@ -82,7 +89,7 @@ def get_me(user: User = Depends(current_user), db: Session = Depends(get_db)):
 def check_pseudonym(pseudonym: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     from ..schemas import PSEUDO_RE
 
-    if not PSEUDO_RE.match(pseudonym) or pseudonym.lower().startswith(("tmp-", "anonyme-", "admin")):
+    if not PSEUDO_RE.match(pseudonym) or pseudonym.lower().startswith(("tmp-", "anonyme-", "admin", "systeme")):
         return {"available": False, "reason": "invalid"}
     taken = db.scalar(select(User.id).where(func.lower(User.pseudonym) == pseudonym.lower(), User.id != user.id))
     return {"available": taken is None, "reason": "taken" if taken else None}
@@ -93,7 +100,7 @@ def patch_me(body: ProfileIn, user: User = Depends(current_user), db: Session = 
     data = body.model_dump(exclude_unset=True)
     if data.get("pseudonym"):
         p = data["pseudonym"]
-        if p.lower().startswith(("tmp-", "anonyme-", "admin")):
+        if p.lower().startswith(("tmp-", "anonyme-", "admin", "systeme")):
             raise ApiError(422, "pseudonym_invalid", "Ce pseudonyme n'est pas autorisé.")
         if db.scalar(select(User.id).where(func.lower(User.pseudonym) == p.lower(), User.id != user.id)):
             raise ApiError(409, "pseudonym_taken", "Ce pseudonyme est déjà pris.")
@@ -171,32 +178,8 @@ def list_consents(user: User = Depends(current_user), db: Session = Depends(get_
 
 
 def anonymize(db: Session, user: User, actor_id=None, reason: str = "user_request") -> None:
-    """F-INS-06 : les contributions validées restent sous licence, rattachées à un pseudonyme anonymisé."""
-    now = utcnow()
-    for c in db.scalars(select(Consent).where(Consent.user_id == user.id, Consent.revoked_at.is_(None))):
-        c.revoked_at = now
-    for model in (Pair, Sentence):
-        for item in db.scalars(select(model).where(model.created_by == user.id, model.status.in_(OPEN_STATES))):
-            item.status = ST_CANCELED
-    for t in db.scalars(select(RefreshToken).where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))):
-        t.revoked_at = now
-    for d in db.scalars(select(Device).where(Device.user_id == user.id)):
-        db.delete(d)
-    for a in db.scalars(select(Assignment).where(Assignment.user_id == user.id, Assignment.status == "reserved")):
-        a.status = "expired"
-    user.pseudonym = f"anonyme-{uuid7().hex[-8:]}"
-    user.phone_hash = None
-    user.phone_enc = None
-    user.phone_country = None
-    user.email = None
-    user.origin = {}
-    user.region = None
-    user.age_range = None
-    user.password_hash = None
-    user.totp_secret = None
-    user.credit_opt_in = False
-    user.status = "deleted"
-    audit.log(db, actor_id or user.id, "user.delete", f"user:{user.id}", reason=reason)
+    """F-INS-06 : compte et données personnelles effacés ; les textes produits restent au nom du système."""
+    accounts.delete_account(db, user, actor_id, reason=reason)
 
 
 @router.delete("/me")
@@ -299,6 +282,8 @@ def contribution_view(item, kind: str) -> dict:
             "created_at": iso(item.created_at),
             "validated_at": iso(item.validated_at),
             "revision": item.revision,
+            "editable": contributions.author_sides(item) if item.status in contributions.EDITABLE_STATES else [],
+            "dup_group": item.dup_group_id is not None,
         }
     return {
         "id": str(item.id),
@@ -313,6 +298,8 @@ def contribution_view(item, kind: str) -> dict:
         "created_at": iso(item.created_at),
         "validated_at": iso(item.validated_at),
         "revision": item.revision,
+        "editable": ["ses"] if item.status in contributions.EDITABLE_STATES else [],
+        "dup_group": item.dup_group_id is not None,
     }
 
 
@@ -347,6 +334,39 @@ def my_contributions(
     items = items[:limit]
     next_cursor = items[-1]["created_at"] if len(items) == limit else None
     return {"items": items, "next_cursor": next_cursor}
+
+
+@router.patch("/me/contributions/{ctype}/{cid}")
+def edit_my_contribution(
+    ctype: str,
+    cid: uuid.UUID,
+    body: ContributionEditIn,
+    user: User = Depends(active_user),
+    db: Session = Depends(get_db),
+):
+    """Modification par l'auteur d'une contribution non validée : elle repart en validation."""
+    t = contributions.own_target(db, user, _ctype(ctype), cid)
+    res = contributions.edit_contribution(db, user, t, {"ses": body.ses, "fra": body.fra})
+    db.commit()
+    db.refresh(t)
+    return {**contribution_view(t, "pair" if ctype == "pair" else "mono"), "duplicates": res.get("duplicates")}
+
+
+@router.delete("/me/contributions/{ctype}/{cid}")
+def delete_my_contribution(
+    ctype: str, cid: uuid.UUID, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
+    """Suppression par l'auteur d'une contribution non validée."""
+    t = contributions.own_target(db, user, _ctype(ctype), cid)
+    contributions.delete_contribution(db, user, t)
+    db.commit()
+    return {"ok": True}
+
+
+def _ctype(ctype: str) -> str:
+    if ctype not in ("pair", "mono"):
+        raise ApiError(404, "not_found")
+    return "pair" if ctype == "pair" else "sentence"
 
 
 def _cursor_date(cursor: str):

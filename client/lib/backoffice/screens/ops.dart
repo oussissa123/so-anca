@@ -1136,6 +1136,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       'burst_window_s': 'Fenêtre de rafale (s)',
       'burst_max': 'Contributions max par rafale',
     },
+    'Doublons (part des mots communs, 0–1)': {
+      'duplicate_warn_threshold': 'Seuil d\'alerte (avant envoi)',
+      'duplicate_block_threshold': 'Seuil de doublon (refus / départage)',
+    },
     'Application': {
       'min_app_version': 'Version minimale de l\'application',
       'maintenance_message': 'Message de maintenance (vide = aucun)',

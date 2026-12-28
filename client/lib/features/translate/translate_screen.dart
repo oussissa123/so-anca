@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/text_tools.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/duplicates.dart';
 import '../../widgets/sonray_field.dart';
 import '../../widgets/sync_badge.dart';
 
@@ -133,7 +134,19 @@ class _TranslateScreenState extends ConsumerState<TranslateScreen> {
     }
   }
 
+  bool _submitting = false;
+
   Future<void> _submit() async {
+    if (_submitting) return;
+    _submitting = true;
+    try {
+      await _doSubmit();
+    } finally {
+      _submitting = false;
+    }
+  }
+
+  Future<void> _doSubmit() async {
     final l = context.l;
     final t = _queue.first;
     final cfg = ref.read(configProvider);
@@ -160,6 +173,18 @@ class _TranslateScreenState extends ConsumerState<TranslateScreen> {
     final typingMs = DateTime.now()
         .difference(_firstKeyAt ?? _shownAt ?? DateTime.now())
         .inMilliseconds;
+    final text = _ctrl.text.trim();
+    final dup = await checkDuplicates(
+      ref,
+      taskId: t.id,
+      ses: t.targetLang == 'ses' ? text : null,
+      fra: t.targetLang == 'fra' ? text : null,
+    );
+    if (!mounted) return;
+    if (dup != null && dup.any) {
+      final choice = await showDuplicatesDialog(context, {'': (text, dup)});
+      if (choice != DupChoice.send || !mounted) return;
+    }
     await ref.read(syncProvider.notifier).enqueue('translation', {
       'task_id': t.id,
       'text': _ctrl.text.trim(),

@@ -92,7 +92,7 @@ class BackofficeApp extends ConsumerWidget {
       home: AnimatedSwitcher(
         duration: const Duration(milliseconds: 400),
         child: !s.ready
-            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+            ? const Scaffold(backgroundColor: AppColors.sable)
             : s.user == null
             ? const LoginPage()
             : const BoShell(),

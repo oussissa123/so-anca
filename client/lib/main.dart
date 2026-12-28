@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,30 +37,36 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final store = LocalStore.create();
   await store.init();
-  if (!kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS)) {
-    try {
-      final wifiOnly = await store.read('wifi_only') == '1';
-      await Workmanager().initialize(callbackDispatcher);
-      await Workmanager().registerPeriodicTask(
-        _bgTask,
-        _bgTask,
-        frequency: const Duration(minutes: 30),
-        existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
-        constraints: Constraints(
-          networkType: wifiOnly ? NetworkType.unmetered : NetworkType.connected,
-        ),
-        inputData: {'wifi': wifiOnly},
-      );
-    } catch (_) {}
-  }
   runApp(
     ProviderScope(
       overrides: [storeProvider.overrideWithValue(store)],
       child: const GaoSenniApp(),
     ),
   );
+  // La synchronisation en arrière-plan s'enregistre après le premier affichage : elle ne retarde pas le démarrage.
+  unawaited(_registerBackgroundSync(store));
+}
+
+Future<void> _registerBackgroundSync(LocalStore store) async {
+  if (kIsWeb ||
+      (defaultTargetPlatform != TargetPlatform.android &&
+          defaultTargetPlatform != TargetPlatform.iOS)) {
+    return;
+  }
+  try {
+    final wifiOnly = await store.read('wifi_only') == '1';
+    await Workmanager().initialize(callbackDispatcher);
+    await Workmanager().registerPeriodicTask(
+      _bgTask,
+      _bgTask,
+      frequency: const Duration(minutes: 30),
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
+      constraints: Constraints(
+        networkType: wifiOnly ? NetworkType.unmetered : NetworkType.connected,
+      ),
+      inputData: {'wifi': wifiOnly},
+    );
+  } catch (_) {}
 }
 
 class GaoSenniApp extends ConsumerWidget {

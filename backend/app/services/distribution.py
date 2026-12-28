@@ -10,8 +10,19 @@ from sqlalchemy.orm import Session
 
 from ..constants import ST_IN_REVIEW
 from ..ids import iso, utcnow, uuid7
-from ..models import Assignment, Campaign, ControlItem, GlossaryEntry, Pair, Review, Sentence, SourceSentence, User
-from . import settings_store
+from ..models import (
+    Assignment,
+    Campaign,
+    ControlItem,
+    DuplicateGroup,
+    GlossaryEntry,
+    Pair,
+    Review,
+    Sentence,
+    SourceSentence,
+    User,
+)
+from . import duplicates, settings_store
 from .workflow import editable_sides, version_authors
 
 
@@ -147,6 +158,23 @@ def review_batch(db: Session, user: User, n: int) -> dict:
     out: list[dict] = []
     candidates: list[tuple[str, object]] = []
 
+    # Groupes de doublons : un seul validateur à la fois, jamais l'un des auteurs
+    taken = select(Assignment.item_id).where(Assignment.item_type == "dup_group", Assignment.status == "reserved")
+    for g in db.scalars(
+        select(DuplicateGroup)
+        .where(DuplicateGroup.status == "open", DuplicateGroup.id.not_in(taken))
+        .order_by(DuplicateGroup.created_at)
+        .limit(n * 2)
+    ):
+        if len(out) >= max(1, n // 2):
+            break
+        if len(duplicates.members(db, g.id)) < 2 or user.id in duplicates.group_authors(db, g.id):
+            continue
+        a = Assignment(user_id=user.id, item_type="dup_group", item_id=g.id, batch_id=batch_id, expires_at=expires)
+        db.add(a)
+        db.flush()
+        out.append(duplicates.group_payload(db, a, g, expires))
+
     for model, ttype in ((Pair, "pair"), (Sentence, "sentence")):
         reviewed = (
             select(Review.id)
@@ -165,6 +193,7 @@ def review_batch(db: Session, user: User, n: int) -> dict:
         )
         q = select(model).where(
             model.status == ST_IN_REVIEW,
+            model.dup_group_id.is_(None),  # un doublon présumé est d'abord départagé avec ses sosies
             or_(model.created_by.is_(None), model.created_by != user.id),
             ~reviewed,
             model.id.not_in(mine_reserved),

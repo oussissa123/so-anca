@@ -210,7 +210,7 @@ def leaderboard(db: Session, period: str = "week", limit: int = 50, me: User | N
     rows = []
     for uid, p in pts.items():
         u = users.get(uid)
-        if u is None or u.status == "deleted":
+        if u is None or u.status in ("deleted", "system"):
             continue
         rows.append(
             {

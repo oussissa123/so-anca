@@ -113,7 +113,7 @@ def recompute(db: Session, user_id: uuid.UUID) -> float | None:
     from . import workflow
 
     user = db.get(User, user_id)
-    if user is None or user.status == "deleted":
+    if user is None or user.status in ("deleted", "system"):
         return None
     score = compute(db, user_id)
     if score is None:

@@ -10,9 +10,19 @@ from ..db import get_db
 from ..deps import active_user, validator
 from ..errors import ApiError
 from ..ids import utcnow
-from ..models import Assignment, ControlItem, Report, SourceSentence, SyncReceipt, User
-from ..schemas import CheckIn, ReportIn, ReviewIn, SkipIn, SplitIn, SyncIn, TextIn, TranslationIn
-from ..services import checks, contributions, distribution, reliability, workflow
+from ..models import Assignment, ControlItem, DuplicateGroup, Report, SourceSentence, SyncReceipt, User
+from ..schemas import (
+    CheckIn,
+    DuplicateCheckIn,
+    ReportIn,
+    ReviewIn,
+    SkipIn,
+    SplitIn,
+    SyncIn,
+    TextIn,
+    TranslationIn,
+)
+from ..services import checks, contributions, distribution, duplicates, reliability, workflow
 from ..services.text import split_sentences
 
 router = APIRouter(tags=["contributions"])
@@ -87,6 +97,20 @@ def do_review(db: Session, user: User, body: dict, cid: uuid.UUID) -> dict:
             reliability.record_control(db, user, item, data.decision, context="review")
             reliability.recompute(db, user.id)
         return {"status": "accepted", "id": str(cid)}
+    if a.item_type == "dup_group":
+        if data.decision != "duplicates":
+            raise ApiError(422, "invalid_decision")
+        group = db.get(DuplicateGroup, a.item_id)
+        if group is None:
+            raise ApiError(404, "task_not_found")
+        res = duplicates.resolve_group(db, user, group, data.keep or [])
+        a.status = "done"
+        out = {"status": "accepted", "id": str(cid), "group_status": res["status"]}
+        if res["status"] != "resolved" or "kept" not in res:
+            out["conflict"] = True  # groupe déjà départagé, fusionné ou dissous entre-temps
+        return out
+    if data.decision == "duplicates":
+        raise ApiError(422, "invalid_decision")
     if a.item_type not in ("pair", "sentence"):
         raise ApiError(422, "not_a_review_task")
     t = workflow.load_target(db, a.item_type, a.item_id)
@@ -212,7 +236,13 @@ def post_review(body: ReviewIn, user: User = Depends(validator), db: Session = D
     if res.get("status") == "conflict" and res.get("reason") not in (None,):
         if res["reason"] == "own_contribution":
             raise ApiError(403, "own_contribution", res.get("detail", ""))
-        if res["reason"] in ("reason_required", "edit_required", "invalid_decision", "invalid_payload"):
+        if res["reason"] in (
+            "reason_required",
+            "edit_required",
+            "invalid_decision",
+            "invalid_payload",
+            "keep_required",
+        ):
             raise ApiError(422, res["reason"], res.get("detail", ""))
     return res
 
@@ -245,6 +275,24 @@ def tool_check(body: CheckIn, user: User = Depends(active_user), db: Session = D
         if f := checks.length_ratio_flag(db, ses, fra):
             out["warnings"].append(f)
     return out
+
+
+@router.post("/tools/duplicates")
+def tool_duplicates(body: DuplicateCheckIn, user: User = Depends(active_user), db: Session = Depends(get_db)):
+    """Avant l'envoi : textes proches déjà en base (validés ou non) et sort prévu de la contribution."""
+    sides = {k: v for k, v in (("ses", body.ses), ("fra", body.fra)) if v and v.strip()}
+    if body.task_id:
+        a = db.get(Assignment, body.task_id)
+        if a is None or a.user_id != user.id:
+            raise ApiError(404, "task_not_found")
+        if a.item_type != "source":
+            # phrase de contrôle : rien à comparer, sans révéler sa nature
+            return duplicates.assessment_view(duplicates.Assessment(*duplicates.thresholds(db)))
+        src = db.get(SourceSentence, a.item_id)
+        target = "ses" if src and src.lang == "fra" else "fra"
+        sides = {k: v for k, v in sides.items() if k == target}
+    exclude = {body.exclude_id} if body.exclude_id else set()
+    return duplicates.assessment_view(duplicates.assess(db, sides, exclude=exclude))
 
 
 @router.post("/tools/split")

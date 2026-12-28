@@ -79,22 +79,27 @@ def test_auto_rejections(make_user, db):
     assert len(hist) == 5 and all(i["status"] == "auto_rejected" for i in hist)
 
 
-def test_duplicate_blocking(make_user):
+def test_exact_duplicate_of_pending_is_grouped(make_user, db):
     add_sources(2)
     a = make_user()
     tasks = a.get("/tasks/translate").json()["tasks"]
     text = ses_text(1)
+    first = str(uuid7())
     assert (
-        a.post(
-            "/contributions/translations", {"id": str(uuid7()), "task_id": tasks[0]["task_id"], "text": text}
-        ).json()["status"]
+        a.post("/contributions/translations", {"id": first, "task_id": tasks[0]["task_id"], "text": text}).json()[
+            "status"
+        ]
         == "accepted"
     )
+    second = str(uuid7())
     r = a.post(
         "/contributions/translations",
-        {"id": str(uuid7()), "task_id": tasks[1]["task_id"], "text": text.lower().rstrip(".")},
-    )
-    assert r.json() | {} and r.json()["reason"] == "duplicate"
+        {"id": second, "task_id": tasks[1]["task_id"], "text": text.lower().rstrip(".")},
+    ).json()
+    # L'ancienne n'est pas validée : la nouvelle est acceptée et les deux sont à départager ensemble
+    assert r["status"] == "accepted" and r["duplicates"]["grouped"] is True
+    p1, p2 = db.get(Pair, uuid.UUID(first)), db.get(Pair, uuid.UUID(second))
+    assert p1.dup_group_id and p1.dup_group_id == p2.dup_group_id
 
 
 def test_flags_ratio_pii_mt_rhythm(make_user, db):

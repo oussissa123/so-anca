@@ -92,6 +92,29 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     if (_queue.isEmpty) _load();
   }
 
+  /// Groupe de doublons présumés : le validateur garde une, plusieurs ou toutes les contributions.
+  Future<void> _decideDuplicates(List<String> keep) async {
+    final t = _queue.first;
+    await ref.read(syncProvider.notifier).enqueue('review', {
+      'task_id': t.id,
+      'decision': 'duplicates',
+      'keep': keep,
+      'duration_ms': DateTime.now().difference(_shownAt).inMilliseconds,
+    });
+    await ref.read(storeProvider).closeTask(t.id);
+    HapticFeedback.lightImpact();
+    _done++;
+    if (!mounted) return;
+    showSnack(context, context.l.reviewDone, color: AppColors.success);
+    setState(() {
+      _queue = _queue.sublist(1);
+      _perceived = null;
+      _shownAt = DateTime.now();
+    });
+    await ref.read(syncProvider.notifier).refreshCounts();
+    if (_queue.isEmpty) _load();
+  }
+
   Future<void> _reject() async {
     final l = context.l;
     final cfg = ref.read(configProvider);
@@ -240,6 +263,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 icon: const Icon(Icons.refresh),
                 label: Text(l.retry),
               ),
+            )
+          : _queue.first.raw['target_type'] == 'duplicates'
+          ? _DuplicatesCard(
+              key: ValueKey(_queue.first.id),
+              task: _queue.first,
+              done: _done,
+              remaining: _queue.length,
+              onDecide: _decideDuplicates,
             )
           : Column(
               children: [
@@ -511,4 +542,211 @@ class _ReviewCard extends ConsumerWidget {
       ],
     ),
   );
+}
+
+class _DuplicatesCard extends StatefulWidget {
+  final Task task;
+  final int done;
+  final int remaining;
+  final Future<void> Function(List<String> keep) onDecide;
+  const _DuplicatesCard({
+    super.key,
+    required this.task,
+    required this.done,
+    required this.remaining,
+    required this.onDecide,
+  });
+  @override
+  State<_DuplicatesCard> createState() => _DuplicatesCardState();
+}
+
+class _DuplicatesCardState extends State<_DuplicatesCard> {
+  late final List<Map<String, dynamic>> _members =
+      List<Map<String, dynamic>>.from(
+        (widget.task.raw['members'] ?? const []).map(
+          (e) => Map<String, dynamic>.from(e),
+        ),
+      );
+  late final Set<String> _keep = {
+    for (final m in _members)
+      if (m['validated'] == true) m['id'] as String,
+  };
+  bool _busy = false;
+
+  Future<void> _submit(List<String> keep) async {
+    if (keep.isEmpty) {
+      showSnack(
+        context,
+        context.l.reviewDupNeedOne,
+        icon: Icons.block,
+        color: AppColors.danger,
+      );
+      return;
+    }
+    setState(() => _busy = true);
+    await widget.onDecide(keep);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.copy_all_rounded, color: AppColors.warning),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l.reviewDupIntro,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  Text(
+                    l.translateProgress(
+                      widget.done + 1,
+                      widget.done + widget.remaining,
+                    ),
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l.reviewDupHelp,
+                style: const TextStyle(color: AppColors.muted, height: 1.35),
+              ),
+              const SizedBox(height: 12),
+              for (final m in _members)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _member(context, m),
+                ),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Column(
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.success,
+                    ),
+                    onPressed: _busy ? null : () => _submit(_keep.toList()),
+                    icon: const Icon(Icons.check_rounded),
+                    label: Text(l.reviewDupConfirm),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                TextButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => _submit([
+                          for (final m in _members) m['id'] as String,
+                        ]),
+                  icon: const Icon(Icons.done_all_rounded),
+                  label: Text(l.reviewDupKeepAll),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _member(BuildContext context, Map<String, dynamic> m) {
+    final l = context.l;
+    final id = m['id'] as String;
+    final locked = m['validated'] == true;
+    final kept = _keep.contains(id);
+    return Material(
+      color: kept
+          ? AppColors.success.withValues(alpha: 0.07)
+          : AppColors.danger.withValues(alpha: 0.04),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: (kept ? AppColors.success : AppColors.danger).withValues(
+            alpha: 0.25,
+          ),
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: locked
+            ? null
+            : () => setState(() => kept ? _keep.remove(id) : _keep.add(id)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 10, 14, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Checkbox(
+                value: kept,
+                onChanged: locked
+                    ? null
+                    : (v) => setState(
+                        () => v == true ? _keep.add(id) : _keep.remove(id),
+                      ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          kept ? l.reviewDupKeep : l.reason('duplicate'),
+                          style: TextStyle(
+                            color: kept ? AppColors.success : AppColors.danger,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                        const Spacer(),
+                        StatusChip(m['status'] ?? 'in_review'),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    SelectableText(
+                      m['ses'] ?? '',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        height: 1.3,
+                      ),
+                    ),
+                    if (m['fra'] != null) ...[
+                      const SizedBox(height: 4),
+                      SelectableText(
+                        m['fra'],
+                        style: const TextStyle(
+                          color: AppColors.fleuveDeep,
+                          fontSize: 15,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

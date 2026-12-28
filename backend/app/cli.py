@@ -8,10 +8,15 @@ from sqlalchemy import select
 
 from .db import SessionLocal
 from .models import User
-from .security import hash_password, new_totp_secret
+from .security import hash_password, new_totp_secret, normalize_email
 
 
 def create_admin(pseudonym: str, email: str | None) -> None:
+    if email:
+        try:
+            email = normalize_email(email)  # la connexion par code compare l'adresse en minuscules
+        except ValueError:
+            raise SystemExit("Adresse e-mail invalide.") from None
     password = getpass.getpass("Mot de passe (≥ 12 caractères) : ")
     if len(password) < 12:
         raise SystemExit("Mot de passe trop court.")
@@ -19,6 +24,8 @@ def create_admin(pseudonym: str, email: str | None) -> None:
     try:
         if db.scalar(select(User.id).where(User.pseudonym == pseudonym)):
             raise SystemExit("Pseudonyme déjà utilisé.")
+        if email and db.scalar(select(User.id).where(User.email == email)):
+            raise SystemExit("Adresse e-mail déjà utilisée.")
         secret = new_totp_secret()
         db.add(
             User(

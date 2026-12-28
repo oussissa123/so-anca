@@ -51,7 +51,7 @@ from ..schemas import (
     StaffIn,
     UserAdminIn,
 )
-from ..security import decrypt_phone, hash_password, mask_phone, new_totp_secret
+from ..security import decrypt_phone, hash_password, mask_phone, new_totp_secret, normalize_email
 from ..services import (
     audit,
     dashboard,
@@ -189,7 +189,7 @@ def list_users(
     _: User = Depends(LING_MOD),
     db: Session = Depends(get_db),
 ):
-    query = select(User).where(~User.pseudonym.like("tmp-%"))
+    query = select(User).where(~User.pseudonym.like("tmp-%"), User.status != "system")
     if q:
         query = query.where(func.lower(User.pseudonym).like(f"%{q.lower()}%"))
     if status:
@@ -197,7 +197,10 @@ def list_users(
     rows, nxt = paginate(db, query, User, cursor, limit if not role else 1000)
     if role:
         rows = [u for u in rows if role in (u.roles or [])][:limit]
-    total = db.scalar(select(func.count()).select_from(User).where(~User.pseudonym.like("tmp-%"))) or 0
+    total = (
+        db.scalar(select(func.count()).select_from(User).where(~User.pseudonym.like("tmp-%"), User.status != "system"))
+        or 0
+    )
     return {"items": [admin_user_view(db, u) for u in rows], "next_cursor": nxt, "total": total}
 
 
@@ -254,10 +257,18 @@ def delete_user(user_id: uuid.UUID, actor: User = Depends(ADMIN), db: Session = 
 def create_staff(body: StaffIn, actor: User = Depends(ADMIN), db: Session = Depends(get_db)):
     if db.scalar(select(User.id).where(func.lower(User.pseudonym) == body.pseudonym.lower())):
         raise ApiError(409, "pseudonym_taken")
+    email = None
+    if body.email and body.email.strip():
+        try:
+            email = normalize_email(body.email)  # la connexion par code compare l'adresse en minuscules
+        except ValueError:
+            raise ApiError(422, "invalid_email", "Adresse e-mail invalide.") from None
+        if db.scalar(select(User.id).where(User.email == email)):
+            raise ApiError(409, "email_taken", "Adresse e-mail déjà utilisée.")
     secret = new_totp_secret()
     u = User(
         pseudonym=body.pseudonym,
-        email=body.email,
+        email=email,
         roles=sorted(set(body.roles) | {"contributor"}),
         password_hash=hash_password(body.password),
         totp_secret=secret,
@@ -1129,6 +1140,13 @@ def put_settings(body: SettingsIn, actor: User = Depends(ADMIN), db: Session = D
     if unknown:
         raise ApiError(422, "unknown_settings", ", ".join(unknown))
     before = settings_store.get_all(db)
+    merged = {**before, **body.values}
+    for k in ("duplicate_warn_threshold", "duplicate_block_threshold"):
+        v = merged[k]
+        if isinstance(v, bool) or not isinstance(v, int | float) or not 0 <= v <= 1:
+            raise ApiError(422, "invalid_setting", f"{k} : nombre entre 0 et 1 attendu.")
+    if merged["duplicate_warn_threshold"] > merged["duplicate_block_threshold"]:
+        raise ApiError(422, "invalid_setting", "Le seuil d'alerte doit être inférieur ou égal au seuil de doublon.")
     values = settings_store.set_many(db, body.values)
     audit.log(
         db,
