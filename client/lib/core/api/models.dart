@@ -3,8 +3,9 @@ class AppConfig {
   final Map<String, dynamic> raw;
   AppConfig(this.raw);
 
-  List<String> get specialChars =>
-      List<String>.from(raw['special_chars'] ?? const ['ɲ', 'ŋ', 'š', 'ž', 'Ɲ', 'Ŋ', 'Š', 'Ž']);
+  List<String> get specialChars => List<String>.from(
+    raw['special_chars'] ?? const ['ɲ', 'ŋ', 'š', 'ž', 'Ɲ', 'Ŋ', 'Š', 'Ž'],
+  );
   String get alphabet => (raw['reference_alphabet'] ?? '') as String;
   Map<String, String> get legalVersions =>
       Map<String, String>.from(raw['legal_versions'] ?? const {});
