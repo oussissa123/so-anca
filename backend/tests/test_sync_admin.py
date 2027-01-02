@@ -236,7 +236,7 @@ def test_import_rejected_after_export(make_staff, db):
         "/admin/imports",
         data=data,
         files={
-            "file": ("m.jsonl", '{"ses": "Ay ga koy habu"}\n{"ses": "Ni ga kaa hõ"}\n'),
+            "file": ("m.jsonl", '{"ses": "Ay ga koy habu"}\n{"ses": "Ni ga kaa hoo"}\n'),
             "agreement_file": ("a.pdf", b"x"),
         },
     ).json()

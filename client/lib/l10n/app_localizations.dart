@@ -695,7 +695,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutorialRule2.
   ///
   /// In fr, this message translates to:
-  /// **'Utilisez les lettres ɲ et ŋ : la barre au-dessus du clavier les propose.'**
+  /// **'Utilisez les lettres ɲ, ŋ, š et ž (pas d\'accents) : la barre au-dessus du clavier les propose.'**
   String get tutorialRule2;
 
   /// No description provided for @tutorialRule3.

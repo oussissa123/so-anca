@@ -1,7 +1,7 @@
 # Charte graphique « soŋayca »
 
 Identité visuelle de Gao senni firiji (app contributeur, back-office, icônes, écran de lancement).
-Elle repose sur deux idées : **la langue** (soŋay ciine, écrite avec son alphabet propre : ɛ ɔ ɲ ŋ) et
+Elle repose sur deux idées : **la langue** (soŋay ciine, écrite avec son alphabet propre : a b c d e f g h i j k l m n ɲ ŋ o p r s š t u w y z ž) et
 **le pays sonray** : la case ronde, le banco, le fleuve, les champs de mil et les pâturages de bourgou.
 
 > Les noms sonray utilisés ci-dessous (Isa, hayni…) sont des repères de conception.
@@ -82,7 +82,7 @@ Sur `mil` et `milLight`, le texte est toujours `ink`, jamais blanc. Pour du peti
 | Texte courant, formulaires, boutons | **Noto Sans** (`AppFonts.body`) | 400–700 |
 
 Les deux polices sont embarquées (licence SIL OFL, `client/assets/fonts/LICENSE-OFL.txt`) : elles couvrent
-ɛ ɔ ɲ ŋ hors connexion sur toutes les plateformes. Pour un grand titre ponctuel : `AppTheme.display(taille)`.
+ɲ ŋ š ž hors connexion sur toutes les plateformes. Pour un grand titre ponctuel : `AppTheme.display(taille)`.
 
 ## 4. Formes et motifs
 

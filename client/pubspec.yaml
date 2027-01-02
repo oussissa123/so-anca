@@ -87,7 +87,7 @@ flutter:
   assets:
     - assets/brand/
 
-  # Polices couvrant l'alphabet sonray (ɲ ŋ ɛ ɔ…) — OFL, voir assets/fonts/LICENSE-OFL.txt
+  # Polices couvrant l'alphabet sonray (ɲ ŋ š ž) — OFL, voir assets/fonts/LICENSE-OFL.txt
   # Charis Mali (SIL) : titres et mot « soŋayca » ; Noto Sans : texte courant.
   fonts:
     - family: CharisMali

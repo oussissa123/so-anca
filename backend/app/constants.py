@@ -57,32 +57,13 @@ DECISIONS = ["validate", "correct", "reject", "dont_know"]
 
 LEGAL_DOCS = ["terms", "license", "privacy"]
 
-# Caractères spéciaux par défaut (F-CLA-01) — paramétrables en back-office
-DEFAULT_SPECIAL_CHARS = [
-    "ɲ",
-    "ŋ",
-    "Ɲ",
-    "Ŋ",
-    "ɛ",
-    "ɔ",
-    "Ɛ",
-    "Ɔ",
-    "ã",
-    "õ",
-    "ẽ",
-    "ĩ",
-    "ũ",
-    "à",
-    "è",
-    "ù",
-    "á",
-    "é",
-    "í",
-    "ó",
-    "ú",
-    "ʼ",
-]
-DEFAULT_ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZɲŋƝŊɛɔƐƆãõẽĩũÃÕẼĨŨàèùáéíóúÀÈÙÁÉÍÓÚâêîôûÂÊÎÔÛ"
+# Alphabet du sonray de Gao : a b c d e f g h i j k l m n ɲ ŋ o p r s š t u w y z ž
+# (pas de q, v, x ; pas de voyelles ouvertes ɛ/ɔ, de voyelles nasales ni d'accents).
+SES_LETTERS = "abcdefghijklmnɲŋoprsštuwyzž"
+
+# Caractères spéciaux par défaut (F-CLA-01) : lettres absentes du clavier français — paramétrables en back-office
+DEFAULT_SPECIAL_CHARS = ["ɲ", "ŋ", "š", "ž", "Ɲ", "Ŋ", "Š", "Ž"]
+DEFAULT_ALPHABET = SES_LETTERS + SES_LETTERS.upper()
 
 BADGES = {
     "first_step": {"label": "Premier pas", "desc": "Première contribution validée"},

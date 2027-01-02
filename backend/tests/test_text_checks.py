@@ -16,11 +16,11 @@ def test_norm_key_ignores_case_and_final_punctuation():
 
 
 def test_split_sentences():
-    assert split_sentences("Ay ga koy. Ni ga kaa ! Boro go\nhari hõ") == [
+    assert split_sentences("Ay ga koy. Ni ga kaa ! Boro go\nhari hoo") == [
         "Ay ga koy.",
         "Ni ga kaa !",
         "Boro go",
-        "hari hõ",
+        "hari hoo",
     ]
     assert split_sentences("   ") == []
 
@@ -49,6 +49,13 @@ def test_personal_data_detection():
 
 def test_outside_alphabet():
     assert checks.outside_alphabet("ay ga ç", "abcdefghijklmnopqrstuvwxyz") == ["ç"]
+
+
+def test_default_alphabet_is_gao_sonray(db):
+    # a b c d e f g h i j k l m n ɲ ŋ o p r s š t u w y z ž : ni q, v, x, ni ɛ/ɔ, voyelles nasales ou accents
+    assert not checks.basic_checks(db, "Ŋa ga ɲaa šii žee kaa.", "ses").warnings
+    warn = checks.basic_checks(db, "Ay ga hõ ɛ kà vaxq.", "ses").warnings
+    assert warn[0] == "outside_alphabet:" + "".join(sorted("õɛàvxq"))
 
 
 def test_basic_checks_blocking(db):

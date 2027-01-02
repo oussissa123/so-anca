@@ -4,7 +4,7 @@ class AppConfig {
   AppConfig(this.raw);
 
   List<String> get specialChars =>
-      List<String>.from(raw['special_chars'] ?? const ['ɲ', 'ŋ', 'Ɲ', 'Ŋ']);
+      List<String>.from(raw['special_chars'] ?? const ['ɲ', 'ŋ', 'š', 'ž', 'Ɲ', 'Ŋ', 'Š', 'Ž']);
   String get alphabet => (raw['reference_alphabet'] ?? '') as String;
   Map<String, String> get legalVersions =>
       Map<String, String>.from(raw['legal_versions'] ?? const {});
@@ -39,7 +39,7 @@ class AppConfig {
       Set<String>.from(raw['french_words'] ?? const []);
 
   static AppConfig fallback() => AppConfig({
-    'special_chars': ['ɲ', 'ŋ', 'Ɲ', 'Ŋ', 'ɛ', 'ɔ'],
+    'special_chars': ['ɲ', 'ŋ', 'š', 'ž', 'Ɲ', 'Ŋ', 'Š', 'Ž'],
     'legal_versions': {'terms': '1.0', 'license': '1.0', 'privacy': '1.0'},
     'domains': [
       {'code': 'vie_quotidienne', 'label': 'Vie quotidienne'},

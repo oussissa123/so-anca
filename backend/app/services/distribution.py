@@ -37,7 +37,7 @@ def expire_assignments(db: Session) -> int:
 
 
 def glossary_matches(db: Session, text: str, lang: str) -> list[dict]:
-    words = {w.lower() for w in re.findall(r"[\wɲŋƝŊɛɔ'’-]+", text)}
+    words = {w.lower() for w in re.findall(r"[\wɲŋšžƝŊŠŽ'’-]+", text)}
     if not words:
         return []
     col = GlossaryEntry.fra_term if lang == "fra" else GlossaryEntry.ses_term

@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from .db import Base, SessionLocal, engine
 from .ids import utcnow
-from .legal_texts import LEGAL
+from .legal_texts import GUIDE_VERSION, LEGAL
 from .models import Campaign, CampaignMember, ControlItem, GlossaryEntry, LegalDocument, Pair, SourceSentence, User
 from .security import encrypt_phone, hash_password, normalize_phone, phone_hash
 from .services import contributions, distribution, workflow
@@ -233,7 +233,7 @@ SYLL = [
     "kuuru",
     "hiijay",
     "goy",
-    "hõ",
+    "hoo",
     "alman",
     "fari",
     "yaa",
@@ -259,12 +259,13 @@ def run(reset: bool = False) -> None:
             return
         installed = set(db.scalars(select(LegalDocument.doc_type).where(LegalDocument.lang == "fr")))
         for doc_type, (title, body) in LEGAL.items():
-            if doc_type not in installed:  # déjà posé par la migration 0003
-                db.add(LegalDocument(doc_type=doc_type, version="1.0", lang="fr", title=title, body=body))
+            version = GUIDE_VERSION if doc_type == "guide" else "1.0"
+            if doc_type not in installed:  # déjà posé par les migrations 0003 et 0005
+                db.add(LegalDocument(doc_type=doc_type, version=version, lang="fr", title=title, body=body))
             db.add(
                 LegalDocument(
                     doc_type=doc_type,
-                    version="1.0",
+                    version=version,
                     lang="ses",
                     title=title,
                     body="[Traduction en sonray à fournir par l'équipe linguistique — point ouvert n° 5]\n\n" + body,
