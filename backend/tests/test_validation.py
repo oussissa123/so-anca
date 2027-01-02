@@ -149,7 +149,9 @@ def test_dont_know_sends_to_arbitration_and_linguist_decides(make_user, make_sta
     assert q["counts"]["arbitration"] == 1
     item = q["items"][0]
     assert item["target"]["reviews"][0]["decision"] == "dont_know"
-    r = ling.post(f"/admin/audit/{item['id']}/decide", {"decision": "validate", "edits": {"ses": "Ay ga koy habu hõ."}})
+    r = ling.post(
+        f"/admin/audit/{item['id']}/decide", {"decision": "validate", "edits": {"ses": "Ay ga koy habu hoo."}}
+    )
     assert r.json()["target_status"] == "validated"
     pair = db.get(Pair, uuid.UUID(pid))
     db.refresh(pair)

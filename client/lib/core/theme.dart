@@ -54,7 +54,7 @@ class AppColors {
 }
 
 /// Polices : Charis Mali (SIL, conçue pour les langues du Mali) pour les titres et le mot
-/// « soŋayca », Noto Sans pour le texte courant. Les deux couvrent ɛ ɔ ɲ ŋ.
+/// « soŋayca », Noto Sans pour le texte courant. Les deux couvrent ɲ ŋ š ž.
 class AppFonts {
   static const display = 'CharisMali';
   static const body = 'NotoSans';

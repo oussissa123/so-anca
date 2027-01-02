@@ -328,7 +328,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutorialRule2 =>
-      'Utilisez les lettres ɲ et ŋ : la barre au-dessus du clavier les propose.';
+      'Utilisez les lettres ɲ, ŋ, š et ž (pas d\'accents) : la barre au-dessus du clavier les propose.';
 
   @override
   String get tutorialRule3 =>

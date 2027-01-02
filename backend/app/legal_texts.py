@@ -1,4 +1,4 @@
-"""Textes de référence (version 1.0, en français) : conditions, licence, données, guide et FAQ.
+"""Textes de référence (version 1.0, guide 1.1, en français) : conditions, licence, données, guide et FAQ.
 
 Installés en base par la migration 0003 et par le jeu de démonstration. Les versions suivantes se publient
 depuis le back-office (« Textes légaux ») : ce module n'est pas relu une fois la base initialisée.
@@ -7,6 +7,8 @@ GET /legal/{type}?lang=ses renvoie le texte français.
 """
 
 VERSION = "1.0"
+# Guide orthographique 1.1 : alphabet du sonray de Gao (a … z sans q, v, x ; ɲ ŋ š ž) — migration 0005
+GUIDE_VERSION = "1.1"
 
 TERMS = """Gao senni firiji (« la parole de Gao en écriture ») est un projet bénévole et ouvert. Il rassemble des phrases en sonray, le songhay parlé à Gao, et leurs traductions en français, pour construire un traducteur automatique sonray ↔ français librement réutilisable. Chaque phrase que vous écrivez, traduisez ou relisez aide à faire entrer notre langue dans les outils numériques.
 
@@ -143,16 +145,17 @@ GUIDE = """Ce guide vous aide à écrire le sonray de façon régulière, pour q
 - N'utilisez pas de mot français quand un mot sonray existe. Si un mot emprunté est vraiment d'usage courant à Gao, écrivez-le comme il se prononce en sonray.
 - Si vous parlez une autre variété (Tombouctou, zarma…), indiquez-la dans votre profil plutôt que de la mélanger avec le parler de Gao.
 
-2. Les lettres spéciales
+2. L'alphabet
+Le sonray de Gao s'écrit avec ces lettres : a b c d e f g h i j k l m n ɲ ŋ o p r s š t u w y z ž.
+- Les lettres q, v et x ne sont pas utilisées. La lettre c se prononce « tch » et j « dj ».
+- Pas d'accents (à, é, è…), ni de voyelles nasales (ã, õ…), ni de ɛ ou ɔ : écrivez a, e, i, o, u.
+- Une voyelle longue s'écrit doublée : « aa », « ee », « ii », « oo », « uu ».
 La barre au-dessus du clavier propose les lettres qui n'existent pas en français :
 - ɲ / Ɲ : le son « gn » de « montagne ». Écrivez ɲ, pas « gn » ni « ny ».
 - ŋ / Ŋ : le son « ng » de « parking ». Écrivez ŋ, pas « ng ».
-- ɛ / Ɛ : le « è » ouvert de « mère ».
-- ɔ / Ɔ : le « o » ouvert de « porte ».
-- ã, ẽ, ĩ, õ, ũ : les voyelles nasales (prononcées « par le nez »), comme dans « hõ ».
-- à, á, è, é… : les accents servent seulement quand ils évitent une confusion entre deux mots.
-- ʼ : l'apostrophe sonray, pour marquer une coupure dans un mot.
-L'application vous prévient (sans bloquer) si vous tapez un caractère qui n'est pas dans l'alphabet de référence.
+- š / Š : le son « ch » de « chat ». Écrivez š, pas « ch » ni « sh ».
+- ž / Ž : le son « j » de « jour ». Écrivez ž, pas « j » (la lettre j se prononce « dj »).
+L'application vous prévient (sans bloquer) si vous tapez un caractère qui n'est pas dans cet alphabet.
 
 3. Une phrase bien formée
 - Une seule phrase par champ, complète et compréhensible seule.
@@ -177,7 +180,7 @@ L'application vous prévient (sans bloquer) si vous tapez un caractère qui n'es
 
 6. Relire les autres
 - Validez une contribution si elle est correcte, même si vous l'auriez dite autrement.
-- Corrigez les petites fautes (lettre spéciale oubliée, ponctuation) au lieu de rejeter.
+- Corrigez les petites fautes (lettre spéciale oubliée, accent en trop, ponctuation) au lieu de rejeter.
 - Rejetez en choisissant le bon motif : mauvaise traduction, hors parler de Gao, orthographe non conforme, français dans le champ sonray, traduction automatique suspectée, contenu inapproprié, données personnelles.
 - En cas de doute, passez : mieux vaut passer que deviner."""
 
